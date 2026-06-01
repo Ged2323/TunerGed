@@ -1,18 +1,1 @@
-//
-//  Item.swift
-//  TunerGed
-//
-//  Created by Gerard Grundy on 31/5/2026.
-//
-
-import Foundation
-import SwiftData
-
-@Model
-final class Item {
-    var timestamp: Date
-    
-    init(timestamp: Date) {
-        self.timestamp = timestamp
-    }
-}
+// Unused — replaced by TunerModels.swift

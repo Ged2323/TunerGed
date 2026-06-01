@@ -1,0 +1,185 @@
+import Foundation
+import SwiftUI
+
+@Observable
+final class TunerViewModel {
+    var instrument: Instrument = InstrumentPresets.guitar6Standard {
+        didSet { tunedStringIndices.removeAll() }
+    }
+    var selectedStringIndex: Int = 0 {
+        didSet {
+            guard !autoMode else { return }
+            detectedNote = instrument.strings[selectedStringIndex].note
+            smoothedCents = 0
+            centsDeviation = 0
+        }
+    }
+    var autoMode: Bool = true
+    var showInstrumentPicker = false
+
+    private(set) var detectedNote: MusicalNote? = nil
+    private(set) var centsDeviation: Double = 0
+    private(set) var isInTune: Bool = false
+    private(set) var pitchHistory: [Double] = []
+    private(set) var tunedStringIndices: Set<Int> = []
+
+    private var smoothedCents: Double = 0
+    private var inTuneHysteresis: Bool = false
+    private var badFrameCount: Int = 0
+    private var pendingStringIndex: Int = 0
+    private var consecutiveStringFrames: Int = 0
+    private var displayTimer: Timer?
+    private var lastNoteStartTime: Date?
+
+    let audio = AudioEngine()
+
+    var selectedString: GuitarString {
+        instrument.strings[selectedStringIndex]
+    }
+
+    var tuningDirection: TuningDirection {
+        if isInTune { return .inTune }
+        return centsDeviation > 0 ? .sharp : .flat
+    }
+
+    var deviationLabel: String {
+        let abs = Int(abs(centsDeviation).rounded())
+        switch tuningDirection {
+        case .inTune: return "In tune"
+        case .sharp:  return "Tune down +\(abs)"
+        case .flat:   return "Tune up -\(abs)"
+        }
+    }
+
+    func start() {
+        do { try audio.start() }
+        catch { print("AudioEngine error: \(error)") }
+        displayTimer?.invalidate()
+        displayTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+            self?.tickDisplayTimer()
+        }
+    }
+
+    func stop() {
+        displayTimer?.invalidate()
+        displayTimer = nil
+        audio.stop()
+    }
+
+    func updateFromFrequency(_ frequency: Float?) {
+        guard let freq = frequency, freq > 60, freq < 5000 else {
+            badFrameCount += 1
+            if badFrameCount > 25 {
+                if detectedNote != nil, let startTime = lastNoteStartTime {
+                    let duration = Date().timeIntervalSince(startTime)
+                    print("[Note] Duration: \(String(format:"%.2f", duration))s")
+                }
+                detectedNote = nil
+                centsDeviation = 0
+                isInTune = false
+                pitchHistory.removeAll()
+                consecutiveStringFrames = 0
+                lastNoteStartTime = nil
+            }
+            return
+        }
+        let firstValidFrame = badFrameCount > 15
+        badFrameCount = 0
+
+        let freqD = Double(freq)
+        let targetFreq: Double
+        let targetStringIdx: Int
+
+        if autoMode {
+            guard let closest = instrument.strings.min(by: { a, b in
+                abs(log2(freqD / a.targetFrequency)) < abs(log2(freqD / b.targetFrequency))
+            }) else { return }
+
+            let logDist = abs(log2(freqD / closest.targetFrequency))
+            guard logDist <= 1.5 else { return }
+
+            guard let idx = instrument.strings.firstIndex(where: { $0.id == closest.id }) else { return }
+
+            // Require 3 consecutive frames on same string before switching
+            if idx == pendingStringIndex {
+                consecutiveStringFrames += 1
+            } else {
+                pendingStringIndex = idx
+                consecutiveStringFrames = 1
+            }
+
+            if consecutiveStringFrames >= 5 {
+                selectedStringIndex = idx
+            }
+
+            // Display note + cents against closest immediately; headstock waits for lock
+            targetFreq = closest.targetFrequency
+            targetStringIdx = idx
+        } else {
+            targetFreq = selectedString.targetFrequency
+            targetStringIdx = selectedStringIndex
+            let logDist = abs(log2(freqD / targetFreq))
+            guard logDist <= 1.5 else { return }
+        }
+
+        if detectedNote == nil {
+            lastNoteStartTime = Date()
+        }
+        detectedNote = instrument.strings[targetStringIdx].note
+        let rawCents = cents(from: freqD, to: targetFreq)
+        print("[Tune]  freq=\(String(format:"%.2f", freqD))Hz  target=\(String(format:"%.2f", targetFreq))Hz  rawCents=\(String(format:"%+.1f", rawCents))  smoothed=\(String(format:"%+.1f", smoothedCents))")
+
+        // Skip EMA if raw deviation is too large (attack harmonics)
+        guard abs(rawCents) <= 150 else {
+            centsDeviation = smoothedCents
+            return
+        }
+
+        let raw = max(-50, min(50, rawCents))
+
+        if firstValidFrame {
+            smoothedCents = raw
+            inTuneHysteresis = false
+        }
+
+        // Hysteresis: exit uses raw (catches actual sharp/flat), entry uses smoothed (stable)
+        if inTuneHysteresis {
+            inTuneHysteresis = abs(raw) < 10
+        } else {
+            inTuneHysteresis = abs(raw) < 3
+        }
+        isInTune = inTuneHysteresis
+        if isInTune { tunedStringIndices.insert(targetStringIdx) }
+
+        // EMA — pull toward 0 visually when in tune, otherwise track raw
+        let alpha: Double
+        if inTuneHysteresis {
+            alpha = 0.5
+        } else {
+            switch abs(raw) {
+            case 30...: alpha = 0.5
+            case 10...: alpha = 0.3
+            default:    alpha = 0.22
+            }
+        }
+        let target = inTuneHysteresis ? 0.0 : raw
+        smoothedCents = alpha * target + (1 - alpha) * smoothedCents
+        centsDeviation = smoothedCents
+
+    }
+
+    private func tickDisplayTimer() {
+        updateFromFrequency(audio.detectedFrequency)
+        guard detectedNote != nil else { return }
+        pitchHistory.append(isInTune ? 0.0 : smoothedCents)
+        if pitchHistory.count > 60 { pitchHistory.removeFirst() }
+    }
+
+    private func cents(from freq: Double, to target: Double) -> Double {
+        1200.0 * log2(freq / target)
+    }
+}
+
+enum TuningDirection {
+    case flat, sharp, inTune
+}
