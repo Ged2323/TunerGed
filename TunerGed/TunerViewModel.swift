@@ -127,7 +127,6 @@ final class TunerViewModel {
         }
         detectedNote = instrument.strings[targetStringIdx].note
         let rawCents = cents(from: freqD, to: targetFreq)
-        print("[Tune]  freq=\(String(format:"%.2f", freqD))Hz  target=\(String(format:"%.2f", targetFreq))Hz  rawCents=\(String(format:"%+.1f", rawCents))  smoothed=\(String(format:"%+.1f", smoothedCents))")
 
         // Skip EMA if raw deviation is too large (attack harmonics)
         guard abs(rawCents) <= 150 else {

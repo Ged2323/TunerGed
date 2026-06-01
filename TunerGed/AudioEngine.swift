@@ -148,8 +148,6 @@ final class AudioEngine {
         if pitchHistory.count > 5 { pitchHistory.removeFirst() }
         let median = pitchHistory.sorted()[pitchHistory.count / 2]
 
-        print("[Pitch] raw=\(String(format:"%.2f", pitch))Hz  median=\(String(format:"%.2f", median))Hz  amp=\(String(format:"%.3f", amplitude))  rms=\(String(format:"%.4f", rms))")
-
         DispatchQueue.main.async { self.detectedFrequency = median }
     }
 }
