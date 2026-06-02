@@ -175,14 +175,15 @@ struct HeadstockView: View {
                 .frame(width: hw, height: hh)
                 .position(x: cx, y: cy)
 
-            ForEach(0..<strings.count, id: \.self) { idx in
+            ForEach(0..<strings.count, id: \.self) { position in
+                let idx = strings.count - 1 - position
                 StringButtonView(
                     string: strings[idx],
                     isSelected: selectedStringIndex == idx,
                     isTuned: tunedStringIndices.contains(idx),
                     onTap: { onStringTap(idx) }
                 )
-                .position(x: btnX, y: topY + CGFloat(idx) * spacing)
+                .position(x: btnX, y: topY + CGFloat(position) * spacing)
             }
         }
     }
