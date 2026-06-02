@@ -157,12 +157,12 @@ final class TunerViewModel {
         // EMA — pull toward 0 visually when in tune, otherwise track raw
         let alpha: Double
         if inTuneHysteresis {
-            alpha = 0.5
+            alpha = 0.18
         } else {
             switch abs(raw) {
-            case 30...: alpha = 0.5
-            case 10...: alpha = 0.3
-            default:    alpha = 0.22
+            case 30...: alpha = 0.35
+            case 10...: alpha = 0.22
+            default:    alpha = 0.15
             }
         }
         let target = inTuneHysteresis ? 0.0 : raw
