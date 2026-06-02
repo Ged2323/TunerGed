@@ -134,7 +134,7 @@ final class AudioEngine {
         }
         ptrack = pt
 
-        guard amplitude > 0.01, pitch > 20 else {
+        guard amplitude > 0.005, pitch > 20 else {
             DispatchQueue.main.async { self.detectedFrequency = nil }
             return
         }

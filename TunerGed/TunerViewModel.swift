@@ -3,7 +3,7 @@ import SwiftUI
 
 @Observable
 final class TunerViewModel {
-    var instrument: Instrument = InstrumentPresets.guitar6Standard {
+    var instrument: Instrument = InstrumentPresets.bass4Standard {
         didSet { tunedStringIndices.removeAll() }
     }
     var selectedStringIndex: Int = 0 {
@@ -67,7 +67,10 @@ final class TunerViewModel {
     }
 
     func updateFromFrequency(_ frequency: Float?) {
-        guard let freq = frequency, freq > 60, freq < 5000 else {
+        let isBass = instrument.name.contains("Bass")
+        let minFreq: Float = isBass ? 30 : 60
+        let maxFreq: Float = isBass ? 500 : 5000
+        guard let freq = frequency, freq > minFreq, freq < maxFreq else {
             badFrameCount += 1
             if badFrameCount > 25 {
                 if detectedNote != nil, let startTime = lastNoteStartTime {
@@ -127,6 +130,7 @@ final class TunerViewModel {
         }
         detectedNote = instrument.strings[targetStringIdx].note
         let rawCents = cents(from: freqD, to: targetFreq)
+        print("[Bass] detected=\(String(format:"%.2f", freqD))Hz (\(detectedNote!.displayName))  target=\(String(format:"%.2f", targetFreq))Hz  raw=\(String(format:"%+.1f", rawCents))¢")
 
         // Skip EMA if raw deviation is too large (attack harmonics)
         guard abs(rawCents) <= 150 else {

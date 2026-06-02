@@ -53,7 +53,10 @@ struct GuitarString: Identifiable {
 enum HeadstockLayout {
     case threeAndThree
     case sixInLine
+    case sevenInLine
     case fourInLine
+    case fourAndOne
+    case twoAndTwo
 }
 
 // MARK: - Instrument
@@ -84,6 +87,21 @@ enum InstrumentPresets {
         ]
     )
 
+    static let guitar7Standard = Instrument(
+        id: "guitar7_standard",
+        name: "Guitar 7-string",
+        headstockLayout: .sevenInLine,
+        strings: [
+            GuitarString(id: 1, note: MusicalNote(name: .B, octave: 0)),  // B0 30.87 Hz
+            GuitarString(id: 2, note: MusicalNote(name: .E, octave: 2)),  // E2 82.41 Hz
+            GuitarString(id: 3, note: MusicalNote(name: .A, octave: 2)),  // A2 110 Hz
+            GuitarString(id: 4, note: MusicalNote(name: .D, octave: 3)),  // D3 146.83 Hz
+            GuitarString(id: 5, note: MusicalNote(name: .G, octave: 3)),  // G3 196 Hz
+            GuitarString(id: 6, note: MusicalNote(name: .B, octave: 3)),  // B3 246.94 Hz
+            GuitarString(id: 7, note: MusicalNote(name: .E, octave: 4)),  // E4 329.63 Hz
+        ]
+    )
+
     static let bass4Standard = Instrument(
         id: "bass4_standard",
         name: "Bass 4-string",
@@ -93,6 +111,31 @@ enum InstrumentPresets {
             GuitarString(id: 2, note: MusicalNote(name: .A, octave: 1)),
             GuitarString(id: 3, note: MusicalNote(name: .D, octave: 2)),
             GuitarString(id: 4, note: MusicalNote(name: .G, octave: 2)),
+        ]
+    )
+
+    static let bass4Standard2x2 = Instrument(
+        id: "bass4_standard_2x2",
+        name: "Bass 4-string 2x2",
+        headstockLayout: .twoAndTwo,
+        strings: [
+            GuitarString(id: 1, note: MusicalNote(name: .E, octave: 1)),
+            GuitarString(id: 2, note: MusicalNote(name: .A, octave: 1)),
+            GuitarString(id: 3, note: MusicalNote(name: .D, octave: 2)),
+            GuitarString(id: 4, note: MusicalNote(name: .G, octave: 2)),
+        ]
+    )
+
+    static let bass5Standard = Instrument(
+        id: "bass5_standard",
+        name: "Bass 5-string",
+        headstockLayout: .fourAndOne,
+        strings: [
+            GuitarString(id: 1, note: MusicalNote(name: .B, octave: 0)),
+            GuitarString(id: 2, note: MusicalNote(name: .E, octave: 1)),
+            GuitarString(id: 3, note: MusicalNote(name: .A, octave: 1)),
+            GuitarString(id: 4, note: MusicalNote(name: .D, octave: 2)),
+            GuitarString(id: 5, note: MusicalNote(name: .G, octave: 2)),
         ]
     )
 
@@ -108,5 +151,5 @@ enum InstrumentPresets {
         ]
     )
 
-    static let all: [Instrument] = [guitar6Standard, bass4Standard, ukuleleStandard]
+    static let all: [Instrument] = [guitar6Standard, guitar7Standard, bass4Standard, bass4Standard2x2, bass5Standard, ukuleleStandard]
 }

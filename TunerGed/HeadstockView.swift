@@ -13,8 +13,14 @@ struct HeadstockView: View {
                 threeAndThreeLayout(size: geo.size)
             case .sixInLine:
                 sixInLineLayout(size: geo.size)
+            case .sevenInLine:
+                sevenInLineLayout(size: geo.size)
             case .fourInLine:
                 fourInLineLayout(size: geo.size)
+            case .fourAndOne:
+                fourAndOneLayout(size: geo.size)
+            case .twoAndTwo:
+                twoAndTwoLayout(size: geo.size)
             }
         }
     }
@@ -120,7 +126,38 @@ struct HeadstockView: View {
         }
     }
 
-    // MARK: - 4-in-line (bass)
+    // MARK: - 7-in-line (reversed)
+
+    private func sevenInLineLayout(size: CGSize) -> some View {
+        let strings = instrument.strings
+        let hw: CGFloat = size.width * 0.35
+        let hh: CGFloat = size.height * 0.88
+        let cx: CGFloat = size.width / 2
+        let cy: CGFloat = size.height / 2
+        let btnX: CGFloat = cx - hw / 2 - 34
+        let topY: CGFloat = cy - hh * 0.38
+        let spacing: CGFloat = strings.count > 1 ? hh * 0.76 / CGFloat(strings.count - 1) : 0
+
+        return ZStack {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color(red: 0.45, green: 0.28, blue: 0.12))
+                .frame(width: hw, height: hh)
+                .position(x: cx, y: cy)
+
+            ForEach(0..<strings.count, id: \.self) { position in
+                let idx = strings.count - 1 - position
+                StringButtonView(
+                    string: strings[idx],
+                    isSelected: selectedStringIndex == idx,
+                    isTuned: tunedStringIndices.contains(idx),
+                    onTap: { onStringTap(idx) }
+                )
+                .position(x: btnX, y: topY + CGFloat(position) * spacing)
+            }
+        }
+    }
+
+    // MARK: - 4-in-line (linear)
 
     private func fourInLineLayout(size: CGSize) -> some View {
         let strings = instrument.strings
@@ -146,6 +183,140 @@ struct HeadstockView: View {
                     onTap: { onStringTap(idx) }
                 )
                 .position(x: btnX, y: topY + CGFloat(idx) * spacing)
+            }
+        }
+    }
+
+    // MARK: - 4+1 (5-string bass)
+
+    private func fourAndOneLayout(size: CGSize) -> some View {
+        let allStrings = instrument.strings
+        let leftIndices = [3, 2, 1, 0]    // D2, A1, E1, B0 (top to bottom)
+        let gIndex = 4                     // G2
+
+        let hw: CGFloat = size.width * 0.50
+        let hh: CGFloat = size.height * 0.85
+        let hx: CGFloat = (size.width - hw) / 2
+        let hy: CGFloat = (size.height - hh) / 2
+        let yFracs: [CGFloat] = [0.15, 0.42, 0.68, 0.92]
+        let btnR: CGFloat = 26
+
+        return ZStack {
+            // Headstock body
+            HeadstockBodyShape()
+                .fill(LinearGradient(
+                    colors: [Color(red: 0.52, green: 0.32, blue: 0.14),
+                             Color(red: 0.38, green: 0.22, blue: 0.08)],
+                    startPoint: .leading, endPoint: .trailing
+                ))
+                .frame(width: hw, height: hh)
+                .overlay(HeadstockBodyShape().stroke(Color(white: 0.55), lineWidth: 1.5))
+                .position(x: size.width / 2, y: size.height / 2)
+
+            // Tuning pegs (cosmetic)
+            ForEach(0..<4, id: \.self) { i in
+                let y = hy + hh * yFracs[i]
+                pegDot().position(x: hx + 7, y: y)
+            }
+            pegDot().position(x: size.width - hx - 7, y: hy + hh * 0.50)
+
+            // Nut bar
+            Rectangle()
+                .fill(Color(white: 0.85))
+                .frame(width: hw, height: 5)
+                .position(x: size.width / 2, y: hy + hh + 2.5)
+
+            // Left column (B, E, A, D)
+            ForEach(0..<leftIndices.count, id: \.self) { col in
+                let globalIdx = leftIndices[col]
+                let str = allStrings[globalIdx]
+                let y = hy + hh * yFracs[col]
+                StringButtonView(
+                    string: str,
+                    isSelected: selectedStringIndex == globalIdx,
+                    isTuned: tunedStringIndices.contains(globalIdx),
+                    onTap: { onStringTap(globalIdx) }
+                )
+                .position(x: hx - btnR - 4, y: y)
+            }
+
+            // Right column (G)
+            let gStr = allStrings[gIndex]
+            StringButtonView(
+                string: gStr,
+                isSelected: selectedStringIndex == gIndex,
+                isTuned: tunedStringIndices.contains(gIndex),
+                onTap: { onStringTap(gIndex) }
+            )
+            .position(x: size.width - hx + btnR + 4, y: hy + hh * 0.50)
+        }
+    }
+
+    // MARK: - 2+2 (bass 4-string variant)
+
+    private func twoAndTwoLayout(size: CGSize) -> some View {
+        let allStrings = instrument.strings
+        let leftIndices = [1, 0]          // A, E (top to bottom)
+        let rightIndices = [2, 3]         // D, G (top to bottom)
+
+        let hw: CGFloat = size.width * 0.46
+        let hh: CGFloat = size.height * 0.88
+        let hx: CGFloat = (size.width - hw) / 2
+        let hy: CGFloat = (size.height - hh) / 2
+        let yFracs: [CGFloat] = [0.35, 0.75]
+        let btnR: CGFloat = 26
+
+        return ZStack {
+            // Headstock body
+            HeadstockBodyShape()
+                .fill(LinearGradient(
+                    colors: [Color(red: 0.52, green: 0.32, blue: 0.14),
+                             Color(red: 0.38, green: 0.22, blue: 0.08)],
+                    startPoint: .leading, endPoint: .trailing
+                ))
+                .frame(width: hw, height: hh)
+                .overlay(HeadstockBodyShape().stroke(Color(white: 0.55), lineWidth: 1.5))
+                .position(x: size.width / 2, y: size.height / 2)
+
+            // Tuning pegs (cosmetic)
+            ForEach(0..<2, id: \.self) { i in
+                let y = hy + hh * yFracs[i]
+                pegDot().position(x: hx + 7, y: y)
+                pegDot().position(x: hx + hw - 7, y: y)
+            }
+
+            // Nut bar
+            Rectangle()
+                .fill(Color(white: 0.85))
+                .frame(width: hw, height: 5)
+                .position(x: size.width / 2, y: hy + hh + 2.5)
+
+            // Left column (A, E)
+            ForEach(0..<leftIndices.count, id: \.self) { col in
+                let globalIdx = leftIndices[col]
+                let str = allStrings[globalIdx]
+                let y = hy + hh * yFracs[col]
+                StringButtonView(
+                    string: str,
+                    isSelected: selectedStringIndex == globalIdx,
+                    isTuned: tunedStringIndices.contains(globalIdx),
+                    onTap: { onStringTap(globalIdx) }
+                )
+                .position(x: hx - btnR - 4, y: y)
+            }
+
+            // Right column (D, G)
+            ForEach(0..<rightIndices.count, id: \.self) { col in
+                let globalIdx = rightIndices[col]
+                let str = allStrings[globalIdx]
+                let y = hy + hh * yFracs[col]
+                StringButtonView(
+                    string: str,
+                    isSelected: selectedStringIndex == globalIdx,
+                    isTuned: tunedStringIndices.contains(globalIdx),
+                    onTap: { onStringTap(globalIdx) }
+                )
+                .position(x: hx + hw + btnR + 4, y: y)
             }
         }
     }
