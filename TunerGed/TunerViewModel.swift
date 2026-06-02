@@ -147,7 +147,7 @@ final class TunerViewModel {
 
         // Hysteresis: exit uses raw (catches actual sharp/flat), entry uses smoothed (stable)
         if inTuneHysteresis {
-            inTuneHysteresis = abs(raw) < 10
+            inTuneHysteresis = abs(raw) < 5
         } else {
             inTuneHysteresis = abs(raw) < 3
         }
@@ -157,7 +157,7 @@ final class TunerViewModel {
         // EMA — pull toward 0 visually when in tune, otherwise track raw
         let alpha: Double
         if inTuneHysteresis {
-            alpha = 0.18
+            alpha = 0.10
         } else {
             switch abs(raw) {
             case 30...: alpha = 0.35
