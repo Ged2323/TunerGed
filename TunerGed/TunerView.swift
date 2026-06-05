@@ -9,6 +9,7 @@ struct TunerView: View {
 
             VStack(spacing: 0) {
                 header
+                a4Bar
                 needleSection
                 promptLabel
                 headstockSection
@@ -80,6 +81,31 @@ struct TunerView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+
+    // MARK: - A4 Reference
+
+    private var a4Bar: some View {
+        HStack(spacing: 0) {
+            Text("A4")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color(white: 0.5))
+                .padding(.leading, 20)
+                .padding(.trailing, 8)
+            Picker("A4", selection: $vm.a4Frequency) {
+                Text("432").tag(432.0)
+                Text("440").tag(440.0)
+                Text("442").tag(442.0)
+                Text("444").tag(444.0)
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 200)
+            .padding(.trailing, 20)
+            Spacer()
+        }
+        .padding(.vertical, 6)
+        .accessibilityLabel("A4 reference frequency")
+        .accessibilityValue("\(Int(vm.a4Frequency)) Hz")
     }
 
     // MARK: - Needle

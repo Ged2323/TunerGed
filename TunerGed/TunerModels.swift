@@ -29,10 +29,11 @@ struct MusicalNote: Equatable {
     let name: NoteName
     let octave: Int
 
-    // A4 = 440 Hz, 12-TET
+    static var a4Frequency: Double = 440.0
+
     var frequency: Double {
         let absoluteSemitone = octave * 12 + name.rawValue
-        return 440.0 * pow(2.0, Double(absoluteSemitone - 57) / 12.0)
+        return MusicalNote.a4Frequency * pow(2.0, Double(absoluteSemitone - 57) / 12.0)
     }
 
     var displayName: String { "\(name.displayName)\(octave)" }

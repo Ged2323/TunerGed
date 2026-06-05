@@ -35,6 +35,15 @@ final class TunerViewModel {
             if isChromatic { tunedStringIndices.removeAll() }
         }
     }
+    var a4Frequency: Double = {
+        let saved = UserDefaults.standard.double(forKey: "a4Frequency")
+        return saved > 0 ? saved : 440.0
+    }() {
+        didSet {
+            MusicalNote.a4Frequency = a4Frequency
+            UserDefaults.standard.set(a4Frequency, forKey: "a4Frequency")
+        }
+    }
     var showInstrumentPicker = false
 
     private(set) var detectedNote: MusicalNote? = nil
@@ -72,6 +81,7 @@ final class TunerViewModel {
     }
 
     func start() {
+        MusicalNote.a4Frequency = a4Frequency
         do { try audio.start() }
         catch { }
         displayTimer?.invalidate()
