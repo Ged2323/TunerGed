@@ -49,15 +49,33 @@ struct TunerView: View {
                     .foregroundStyle(Color(white: 0.6))
             }
             Spacer()
-            HStack(spacing: 8) {
-                Text("AUTO")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color.white)
-                Toggle("", isOn: $vm.autoMode)
-                    .labelsHidden()
-                    .tint(Color.green)
-                    .accessibilityLabel("Auto detect strings")
-                    .accessibilityValue(vm.autoMode ? "on" : "off")
+            HStack(spacing: 16) {
+                if !vm.isChromatic {
+                    HStack(spacing: 8) {
+                        Text("AUTO")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Color.white)
+                        Toggle("", isOn: $vm.autoMode)
+                            .labelsHidden()
+                            .tint(Color.green)
+                            .accessibilityLabel("Auto detect strings")
+                            .accessibilityValue(vm.autoMode ? "on" : "off")
+                    }
+                }
+                Button {
+                    vm.isChromatic.toggle()
+                } label: {
+                    Text("CHROMATIC")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(vm.isChromatic ? Color.black : Color(white: 0.7))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(vm.isChromatic ? Color.green : Color(white: 0.25))
+                        .clipShape(Capsule())
+                }
+                .accessibilityLabel("Chromatic mode")
+                .accessibilityHint("Detect any note, not just open strings")
+                .accessibilityValue(vm.isChromatic ? "on" : "off")
             }
         }
         .padding(.horizontal, 20)
@@ -126,15 +144,29 @@ struct TunerView: View {
     // MARK: - Headstock
 
     private var headstockSection: some View {
-        HeadstockView(
-            instrument: vm.instrument,
-            selectedStringIndex: vm.selectedStringIndex,
-            tunedStringIndices: vm.tunedStringIndices,
-            onStringTap: { idx in
-                vm.autoMode = false
-                vm.selectedStringIndex = idx
+        Group {
+            if vm.isChromatic {
+                VStack(spacing: 8) {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 36))
+                        .foregroundStyle(Color(white: 0.35))
+                    Text("All notes")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color(white: 0.45))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                HeadstockView(
+                    instrument: vm.instrument,
+                    selectedStringIndex: vm.selectedStringIndex,
+                    tunedStringIndices: vm.tunedStringIndices,
+                    onStringTap: { idx in
+                        vm.autoMode = false
+                        vm.selectedStringIndex = idx
+                    }
+                )
             }
-        )
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 16)
         .padding(.bottom, 16)

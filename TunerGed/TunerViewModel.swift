@@ -29,6 +29,12 @@ final class TunerViewModel {
     var hapticsEnabled: Bool = (UserDefaults.standard.object(forKey: "hapticsEnabled") as? Bool) ?? true {
         didSet { UserDefaults.standard.set(hapticsEnabled, forKey: TunerViewModel.hapticsKey) }
     }
+    var isChromatic: Bool = (UserDefaults.standard.object(forKey: "isChromatic") as? Bool) ?? false {
+        didSet {
+            UserDefaults.standard.set(isChromatic, forKey: "isChromatic")
+            if isChromatic { tunedStringIndices.removeAll() }
+        }
+    }
     var showInstrumentPicker = false
 
     private(set) var detectedNote: MusicalNote? = nil
@@ -81,6 +87,10 @@ final class TunerViewModel {
     }
 
     func updateFromFrequency(_ frequency: Float?) {
+        if isChromatic {
+            updateChromatic(frequency)
+            return
+        }
         let isBass = instrument.name.contains("Bass")
         let minFreq: Float = isBass ? 30 : 60
         let maxFreq: Float = isBass ? 500 : 5000
@@ -192,6 +202,58 @@ final class TunerViewModel {
 
     private func cents(from freq: Double, to target: Double) -> Double {
         1200.0 * log2(freq / target)
+    }
+
+    // MARK: - Chromatic mode
+
+    private func updateChromatic(_ frequency: Float?) {
+        guard let freq = frequency, freq > 20, freq < 8000 else {
+            badFrameCount += 1
+            if badFrameCount > 25 {
+                detectedNote = nil
+                centsDeviation = 0
+                isInTune = false
+                pitchHistory.removeAll()
+                lastNoteStartTime = nil
+            }
+            return
+        }
+        let firstValidFrame = badFrameCount > 15
+        badFrameCount = 0
+
+        let freqD = Double(freq)
+        let note = closestChromaticNote(for: freqD)
+        let targetFreq = note.frequency
+
+        if detectedNote == nil { lastNoteStartTime = Date() }
+        detectedNote = note
+
+        let rawCents = cents(from: freqD, to: targetFreq)
+        guard abs(rawCents) <= 150 else { centsDeviation = smoothedCents; return }
+
+        let raw = max(-50, min(50, rawCents))
+        if firstValidFrame { smoothedCents = raw; inTuneHysteresis = false }
+
+        if inTuneHysteresis {
+            inTuneHysteresis = abs(raw) < 5
+        } else {
+            inTuneHysteresis = abs(raw) < 3
+        }
+        isInTune = inTuneHysteresis
+
+        let alpha: Double = inTuneHysteresis ? 0.10 : (abs(raw) >= 30 ? 0.35 : abs(raw) >= 10 ? 0.22 : 0.15)
+        smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
+        centsDeviation = smoothedCents
+    }
+
+    private func closestChromaticNote(for frequency: Double) -> MusicalNote {
+        // MIDI note number: A4 = 69, 440 Hz
+        let midi = Int((69.0 + 12.0 * log2(frequency / 440.0)).rounded())
+        let clamped = max(0, min(127, midi))
+        let octave = (clamped / 12) - 1
+        let noteIndex = clamped % 12
+        let name = NoteName(rawValue: noteIndex) ?? .A
+        return MusicalNote(name: name, octave: octave)
     }
 }
 
