@@ -16,6 +16,9 @@ struct TunerView: View {
         }
         .onAppear { vm.start() }
         .onDisappear { vm.stop() }
+        .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: vm.isInTune) { _, new in
+            new && vm.hapticsEnabled
+        }
         .sheet(isPresented: $vm.showInstrumentPicker) {
             InstrumentPickerSheet(selectedInstrument: $vm.instrument)
         }
@@ -38,7 +41,10 @@ struct TunerView: View {
                             .foregroundStyle(Color.white)
                     }
                 }
-                Text("Standard")
+                .accessibilityLabel("Select instrument")
+                .accessibilityHint("Opens instrument and tuning picker")
+                .accessibilityValue("\(vm.instrument.name), \(vm.instrument.tuningName)")
+                Text(vm.instrument.tuningName)
                     .font(.system(size: 13))
                     .foregroundStyle(Color(white: 0.6))
             }
@@ -50,6 +56,8 @@ struct TunerView: View {
                 Toggle("", isOn: $vm.autoMode)
                     .labelsHidden()
                     .tint(Color.green)
+                    .accessibilityLabel("Auto detect strings")
+                    .accessibilityValue(vm.autoMode ? "on" : "off")
             }
         }
         .padding(.horizontal, 20)

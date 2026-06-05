@@ -3,8 +3,17 @@ import SwiftUI
 
 @Observable
 final class TunerViewModel {
-    var instrument: Instrument = InstrumentPresets.bass4Standard {
-        didSet { tunedStringIndices.removeAll() }
+    private static let instrumentIdKey = "selectedInstrumentId"
+    private static let autoModeKey = "isAutoModeEnabled"
+    private static let hapticsKey = "hapticsEnabled"
+
+    var instrument: Instrument = InstrumentPresets.all.first(where: {
+        $0.id == UserDefaults.standard.string(forKey: "selectedInstrumentId")
+    }) ?? InstrumentPresets.guitar6Standard {
+        didSet {
+            tunedStringIndices.removeAll()
+            UserDefaults.standard.set(instrument.id, forKey: TunerViewModel.instrumentIdKey)
+        }
     }
     var selectedStringIndex: Int = 0 {
         didSet {
@@ -14,7 +23,12 @@ final class TunerViewModel {
             centsDeviation = 0
         }
     }
-    var autoMode: Bool = true
+    var autoMode: Bool = (UserDefaults.standard.object(forKey: "isAutoModeEnabled") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(autoMode, forKey: TunerViewModel.autoModeKey) }
+    }
+    var hapticsEnabled: Bool = (UserDefaults.standard.object(forKey: "hapticsEnabled") as? Bool) ?? true {
+        didSet { UserDefaults.standard.set(hapticsEnabled, forKey: TunerViewModel.hapticsKey) }
+    }
     var showInstrumentPicker = false
 
     private(set) var detectedNote: MusicalNote? = nil
@@ -53,7 +67,7 @@ final class TunerViewModel {
 
     func start() {
         do { try audio.start() }
-        catch { print("AudioEngine error: \(error)") }
+        catch { }
         displayTimer?.invalidate()
         displayTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             self?.tickDisplayTimer()
@@ -75,7 +89,6 @@ final class TunerViewModel {
             if badFrameCount > 25 {
                 if detectedNote != nil, let startTime = lastNoteStartTime {
                     let duration = Date().timeIntervalSince(startTime)
-                    print("[Note] Duration: \(String(format:"%.2f", duration))s")
                 }
                 detectedNote = nil
                 centsDeviation = 0
@@ -130,7 +143,6 @@ final class TunerViewModel {
         }
         detectedNote = instrument.strings[targetStringIdx].note
         let rawCents = cents(from: freqD, to: targetFreq)
-        print("[Bass] detected=\(String(format:"%.2f", freqD))Hz (\(detectedNote!.displayName))  target=\(String(format:"%.2f", targetFreq))Hz  raw=\(String(format:"%+.1f", rawCents))¢")
 
         // Skip EMA if raw deviation is too large (attack harmonics)
         guard abs(rawCents) <= 150 else {

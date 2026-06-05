@@ -25,5 +25,8 @@ struct StringButtonView: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(string.note.displayName) string")
+        .accessibilityHint("Tap to select this string")
+        .accessibilityValue(isSelected ? "selected" : (isTuned ? "tuned" : "not tuned"))
     }
 }

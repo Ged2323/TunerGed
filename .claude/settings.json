@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'ARCHITECT MODE ACTIVE — TunerGed. Plan only. No file edits until Gerard says apply or coder mode.'"
+          }
+        ]
+      }
+    ]
+  }
+}

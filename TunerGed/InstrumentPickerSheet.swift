@@ -4,46 +4,22 @@ struct InstrumentPickerSheet: View {
     @Binding var selectedInstrument: Instrument
     @Environment(\.dismiss) private var dismiss
 
+    private var guitarPresets: [Instrument] {
+        InstrumentPresets.all.filter { $0.name.contains("Guitar") }
+    }
+    private var bassPresets: [Instrument] {
+        InstrumentPresets.all.filter { $0.name.contains("Bass") }
+    }
+    private var otherPresets: [Instrument] {
+        InstrumentPresets.all.filter { !$0.name.contains("Guitar") && !$0.name.contains("Bass") }
+    }
+
     var body: some View {
         NavigationStack {
             List {
-                Section("Recent") {
-                    // Headstock layout icons (decorative — just show 3+3 vs 6-in-line)
-                    HStack(spacing: 24) {
-                        layoutIcon(label: "3+3",   isSelected: selectedInstrument.headstockLayout == .threeAndThree,
-                                   symbolName: "guitars")
-                        layoutIcon(label: "6-in-line", isSelected: selectedInstrument.headstockLayout == .sixInLine,
-                                   symbolName: "guitars")
-                    }
-                    .padding(.vertical, 8)
-                }
-
-                Section("All instruments") {
-                    ForEach(InstrumentPresets.all) { inst in
-                        Button {
-                            selectedInstrument = inst
-                            dismiss()
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(inst.name)
-                                        .font(.headline)
-                                        .foregroundStyle(Color.primary)
-                                    Text("Standard")
-                                        .font(.caption)
-                                        .foregroundStyle(Color.secondary)
-                                }
-                                Spacer()
-                                // Note badges
-                                noteBadges(for: inst)
-                                if inst.id == selectedInstrument.id {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(Color.green)
-                                }
-                            }
-                        }
-                    }
-                }
+                instrumentSection(title: "Guitar", presets: guitarPresets)
+                instrumentSection(title: "Bass", presets: bassPresets)
+                instrumentSection(title: "Other", presets: otherPresets)
             }
             .navigationTitle("Select tuning")
             .navigationBarTitleDisplayMode(.inline)
@@ -53,48 +29,55 @@ struct InstrumentPickerSheet: View {
                 }
             }
         }
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private func instrumentSection(title: String, presets: [Instrument]) -> some View {
+        if !presets.isEmpty {
+            Section(title) {
+                ForEach(presets) { inst in
+                    Button {
+                        selectedInstrument = inst
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(inst.name)
+                                    .font(.headline)
+                                    .foregroundStyle(Color.primary)
+                                Text(inst.tuningName)
+                                    .font(.caption)
+                                    .foregroundStyle(Color.secondary)
+                            }
+                            Spacer()
+                            noteBadges(for: inst)
+                            if inst.id == selectedInstrument.id {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(Color.green)
+                            }
+                        }
+                    }
+                    .accessibilityLabel("\(inst.name), \(inst.tuningName) tuning")
+                    .accessibilityHint("Tap to select")
+                    .accessibilityValue(inst.id == selectedInstrument.id ? "selected" : "")
+                }
+            }
+        }
     }
 
     @ViewBuilder
     private func noteBadges(for inst: Instrument) -> some View {
-        let displayStrings = inst.strings.prefix(6)
-        FlowRow(items: Array(displayStrings)) { str in
-            Text(str.note.displayName)
-                .font(.system(size: 10, weight: .medium))
-                .padding(.horizontal, 5)
-                .padding(.vertical, 2)
-                .background(Color(white: 0.2))
-                .foregroundStyle(Color(white: 0.8))
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-        }
-    }
-
-    @ViewBuilder
-    private func layoutIcon(label: String, isSelected: Bool, symbolName: String) -> some View {
-        VStack(spacing: 6) {
-            Circle()
-                .stroke(isSelected ? Color.green : Color(white: 0.4), lineWidth: 2)
-                .frame(width: 52, height: 52)
-                .overlay(
-                    Image(systemName: symbolName)
-                        .font(.system(size: 22))
-                        .foregroundStyle(isSelected ? Color.green : Color(white: 0.6))
-                )
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(Color(white: 0.7))
-        }
-    }
-}
-
-// Simple horizontal wrapping layout for note badges
-struct FlowRow<Item: Identifiable, Content: View>: View {
-    let items: [Item]
-    let content: (Item) -> Content
-
-    var body: some View {
         HStack(spacing: 3) {
-            ForEach(items) { item in content(item) }
+            ForEach(inst.strings.prefix(6)) { str in
+                Text(str.note.displayName)
+                    .font(.system(size: 10, weight: .medium))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Color(white: 0.2))
+                    .foregroundStyle(Color(white: 0.8))
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+            }
         }
     }
 }

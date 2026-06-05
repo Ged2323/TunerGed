@@ -11,7 +11,6 @@ final class AudioEngine {
     private var ptrack: ZenPTrack?
     private var pitchHistory: [Float] = []
     private var observers: [NSObjectProtocol] = []
-    private var debugCount = 0
 
     func start() throws {
         guard !isRunning else { return }
