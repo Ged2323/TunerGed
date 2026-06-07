@@ -65,6 +65,7 @@ final class TunerViewModel {
     private var displayTimer: Timer?
     private var lastNoteStartTime: Date?
     private var previousDetectedNote: MusicalNote?
+    private var lastNoteChangeTime: Date?
 
     let audio = AudioEngine()
 
@@ -194,6 +195,7 @@ final class TunerViewModel {
         if let prev = previousDetectedNote, prev != detectedNote {
             smoothedCents = Double(raw)
             inTuneHysteresis = false
+            lastNoteChangeTime = Date()
             print("[TunerViewModel] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth to \(String(format: "%.1f", raw))¢")
         }
         previousDetectedNote = detectedNote
@@ -209,7 +211,14 @@ final class TunerViewModel {
         } else {
             inTuneHysteresis = abs(raw) < 3
         }
-        isInTune = inTuneHysteresis
+
+        // Block in-tune detection for 200ms after note change to prevent premature lock
+        let blockInTune = if let changeTime = lastNoteChangeTime {
+            Date().timeIntervalSince(changeTime) < 0.2
+        } else {
+            false
+        }
+        isInTune = inTuneHysteresis && !blockInTune
         if isInTune { tunedStringIndices.insert(targetStringIdx) }
 
         // EMA — pull toward 0 visually when in tune, otherwise track raw
@@ -291,6 +300,7 @@ final class TunerViewModel {
         if let prev = previousDetectedNote, prev != detectedNote {
             smoothedCents = Double(raw)
             inTuneHysteresis = false
+            lastNoteChangeTime = Date()
             print("[TunerViewModel-Chromatic] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth to \(String(format: "%.1f", raw))¢")
         }
         previousDetectedNote = detectedNote
@@ -302,7 +312,14 @@ final class TunerViewModel {
         } else {
             inTuneHysteresis = abs(raw) < 3
         }
-        isInTune = inTuneHysteresis
+
+        // Block in-tune detection for 200ms after note change to prevent premature lock
+        let blockInTune = if let changeTime = lastNoteChangeTime {
+            Date().timeIntervalSince(changeTime) < 0.2
+        } else {
+            false
+        }
+        isInTune = inTuneHysteresis && !blockInTune
 
         let alpha: Double = inTuneHysteresis ? 0.10 : (abs(raw) >= 30 ? 0.35 : abs(raw) >= 10 ? 0.22 : 0.15)
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
