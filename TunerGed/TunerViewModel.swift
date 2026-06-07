@@ -11,6 +11,8 @@ final class TunerViewModel {
         $0.id == UserDefaults.standard.string(forKey: "selectedInstrumentId")
     }) ?? InstrumentPresets.guitar6Standard {
         didSet {
+            print("[PHASE 1 - TUNING CHANGE] \(oldValue.name) → \(instrument.name)")
+            print("  Strings: \(instrument.strings.map { $0.note.displayName }.joined(separator: ", "))")
             tunedStringIndices.removeAll()
             detectedNote = nil
             centsDeviation = 0
@@ -18,6 +20,7 @@ final class TunerViewModel {
             pitchHistory.removeAll()
             smoothedCents = 0
             inTuneHysteresis = false
+            print("  State cleared")
             UserDefaults.standard.set(instrument.id, forKey: TunerViewModel.instrumentIdKey)
         }
     }
@@ -142,7 +145,11 @@ final class TunerViewModel {
             }) else { return }
 
             let logDist = abs(log2(freqD / closest.targetFrequency))
-            guard logDist <= 1.5 else { return }
+            print("[PHASE 2 - FREQUENCY] \(String(format: "%.2f", freq)) Hz → closest: \(closest.note.displayName) (logDist=\(String(format: "%.3f", logDist)) semitones)")
+            guard logDist <= 1.5 else {
+                print("  ⚠ Out of range (> 1.5 semitones), ignoring")
+                return
+            }
 
             guard let idx = instrument.strings.firstIndex(where: { $0.id == closest.id }) else { return }
 
@@ -197,6 +204,8 @@ final class TunerViewModel {
 
         let raw = max(-50, min(50, rawCents))
 
+        print("[PHASE 3 - DEVIATION] raw=\(String(format: "%.1f", rawCents))¢ (clamped: \(String(format: "%.1f", raw))¢)")
+
         // Reset smoothing if note changed to avoid jitter on transitions
         if let prev = previousDetectedNote, prev != detectedNote {
             smoothedCents = Double(raw)
@@ -226,6 +235,8 @@ final class TunerViewModel {
         }
         isInTune = inTuneHysteresis && !blockInTune
         if isInTune { tunedStringIndices.insert(targetStringIdx) }
+
+        print("[PHASE 4 - DIRECTION] smooth=\(String(format: "%.1f", smoothedCents))¢ inTuneHyst=\(inTuneHysteresis) blockInTune=\(blockInTune) → isInTune=\(isInTune) tuneDir=\(tuningDirection)")
 
         // EMA — pull toward 0 visually when in tune, otherwise track raw
         let alpha: Double
