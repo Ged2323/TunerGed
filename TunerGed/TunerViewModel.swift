@@ -212,9 +212,9 @@ final class TunerViewModel {
             inTuneHysteresis = abs(raw) < 3
         }
 
-        // Block in-tune detection for 200ms after note change to prevent premature lock
+        // Block in-tune detection for 400ms after note change to prevent premature lock
         let blockInTune = if let changeTime = lastNoteChangeTime {
-            Date().timeIntervalSince(changeTime) < 0.2
+            Date().timeIntervalSince(changeTime) < 0.4
         } else {
             false
         }
@@ -313,9 +313,9 @@ final class TunerViewModel {
             inTuneHysteresis = abs(raw) < 3
         }
 
-        // Block in-tune detection for 200ms after note change to prevent premature lock
+        // Block in-tune detection for 400ms after note change to prevent premature lock
         let blockInTune = if let changeTime = lastNoteChangeTime {
-            Date().timeIntervalSince(changeTime) < 0.2
+            Date().timeIntervalSince(changeTime) < 0.4
         } else {
             false
         }
