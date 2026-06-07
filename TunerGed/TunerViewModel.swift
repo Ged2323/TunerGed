@@ -12,6 +12,12 @@ final class TunerViewModel {
     }) ?? InstrumentPresets.guitar6Standard {
         didSet {
             tunedStringIndices.removeAll()
+            detectedNote = nil
+            centsDeviation = 0
+            isInTune = false
+            pitchHistory.removeAll()
+            smoothedCents = 0
+            inTuneHysteresis = false
             UserDefaults.standard.set(instrument.id, forKey: TunerViewModel.instrumentIdKey)
         }
     }
