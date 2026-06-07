@@ -64,6 +64,7 @@ final class TunerViewModel {
     private var consecutiveStringFrames: Int = 0
     private var displayTimer: Timer?
     private var lastNoteStartTime: Date?
+    private var previousDetectedNote: MusicalNote?
 
     let audio = AudioEngine()
 
@@ -162,17 +163,32 @@ final class TunerViewModel {
 
         if detectedNote == nil {
             lastNoteStartTime = Date()
+            print("[TunerViewModel] NEW note: \(instrument.strings[targetStringIdx].note.displayName) smoothAttack=\(smoothAttackResponse)")
         }
         detectedNote = instrument.strings[targetStringIdx].note
 
         // Skip deviation calculation during attack transient if smooth response enabled
         if smoothAttackResponse, let startTime = lastNoteStartTime {
-            if Date().timeIntervalSince(startTime) < 0.15 {
+            let elapsed = Date().timeIntervalSince(startTime)
+            if elapsed < 0.15 {
+                print("[TunerViewModel] GUARD: elapsed=\(String(format: "%.3f", elapsed))s < 0.15s — returning early")
                 return
+            } else {
+                let rawCents = cents(from: freqD, to: targetFreq)
+                let raw = max(-50, min(50, rawCents))
+                print("[TunerViewModel] GUARD EXIT: elapsed=\(String(format: "%.3f", elapsed))s ≥ 0.15s — proceeding. raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢")
             }
         }
 
         let rawCents = cents(from: freqD, to: targetFreq)
+
+        // Reset smoothing if note changed to avoid jitter on transitions
+        if let prev = previousDetectedNote, prev != detectedNote {
+            smoothedCents = rawCents
+            inTuneHysteresis = false
+            print("[TunerViewModel] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth")
+        }
+        previousDetectedNote = detectedNote
 
         // Skip EMA if raw deviation is too large (attack harmonics)
         guard abs(rawCents) <= 150 else {
@@ -210,6 +226,7 @@ final class TunerViewModel {
         let target = inTuneHysteresis ? 0.0 : raw
         smoothedCents = alpha * target + (1 - alpha) * smoothedCents
         centsDeviation = smoothedCents
+        print("[TunerViewModel] \(instrument.strings[targetStringIdx].note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune)")
 
     }
 
@@ -247,17 +264,33 @@ final class TunerViewModel {
 
         if detectedNote == nil {
             lastNoteStartTime = Date()
+            print("[TunerViewModel-Chromatic] NEW note: \(note.displayName) smoothAttack=\(smoothAttackResponse)")
         }
         detectedNote = note
 
         // Skip deviation calculation during attack transient if smooth response enabled
         if smoothAttackResponse, let startTime = lastNoteStartTime {
-            if Date().timeIntervalSince(startTime) < 0.15 {
+            let elapsed = Date().timeIntervalSince(startTime)
+            if elapsed < 0.15 {
+                print("[TunerViewModel-Chromatic] GUARD: elapsed=\(String(format: "%.3f", elapsed))s < 0.15s — returning early")
                 return
+            } else {
+                let rawCents = cents(from: freqD, to: targetFreq)
+                let raw = max(-50, min(50, rawCents))
+                print("[TunerViewModel-Chromatic] GUARD EXIT: elapsed=\(String(format: "%.3f", elapsed))s ≥ 0.15s — proceeding. raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢")
             }
         }
 
         let rawCents = cents(from: freqD, to: targetFreq)
+
+        // Reset smoothing if note changed to avoid jitter on transitions
+        if let prev = previousDetectedNote, prev != detectedNote {
+            smoothedCents = rawCents
+            inTuneHysteresis = false
+            print("[TunerViewModel-Chromatic] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth")
+        }
+        previousDetectedNote = detectedNote
+
         guard abs(rawCents) <= 150 else { centsDeviation = smoothedCents; return }
 
         let raw = max(-50, min(50, rawCents))
@@ -273,6 +306,7 @@ final class TunerViewModel {
         let alpha: Double = inTuneHysteresis ? 0.10 : (abs(raw) >= 30 ? 0.35 : abs(raw) >= 10 ? 0.22 : 0.15)
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
         centsDeviation = smoothedCents
+        print("[TunerViewModel-Chromatic] \(note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune)")
     }
 
     private func closestChromaticNote(for frequency: Double) -> MusicalNote {
