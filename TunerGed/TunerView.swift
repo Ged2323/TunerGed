@@ -9,7 +9,6 @@ struct TunerView: View {
 
             VStack(spacing: 0) {
                 header
-                settingsRow
                 needleSection
                 promptLabel
                 headstockSection
@@ -22,6 +21,9 @@ struct TunerView: View {
         }
         .sheet(isPresented: $vm.showInstrumentPicker) {
             InstrumentPickerSheet(selectedInstrument: $vm.instrument)
+        }
+        .sheet(isPresented: $vm.showSettingsSheet) {
+            SettingsSheet(vm: vm)
         }
     }
 
@@ -50,60 +52,18 @@ struct TunerView: View {
                     .foregroundStyle(Color(white: 0.6))
             }
             Spacer()
+            Button {
+                vm.showSettingsSheet = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Color(white: 0.7))
+            }
+            .accessibilityLabel("Settings")
+            .accessibilityHint("Opens tuner settings")
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-    }
-
-    // MARK: - Settings Row
-
-    private var settingsRow: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 6) {
-                Text("A4")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color(white: 0.5))
-                Picker("A4", selection: $vm.a4Frequency) {
-                    Text("432").tag(432.0)
-                    Text("440").tag(440.0)
-                    Text("442").tag(442.0)
-                    Text("444").tag(444.0)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 160)
-                .accessibilityLabel("A4 reference frequency")
-                .accessibilityValue("\(Int(vm.a4Frequency)) Hz")
-            }
-            Spacer()
-            Button {
-                vm.isChromatic.toggle()
-            } label: {
-                Text("CHROMATIC")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(vm.isChromatic ? Color.black : Color(white: 0.7))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(vm.isChromatic ? Color.green : Color(white: 0.25))
-                    .clipShape(Capsule())
-            }
-            .accessibilityLabel("Chromatic mode")
-            .accessibilityHint("Detect any note, not just open strings")
-            .accessibilityValue(vm.isChromatic ? "on" : "off")
-            if !vm.isChromatic {
-                HStack(spacing: 6) {
-                    Text("AUTO")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.white)
-                    Toggle("", isOn: $vm.autoMode)
-                        .labelsHidden()
-                        .tint(Color.green)
-                        .accessibilityLabel("Auto detect strings")
-                        .accessibilityValue(vm.autoMode ? "on" : "off")
-                }
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
     }
 
     // MARK: - Needle

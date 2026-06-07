@@ -45,6 +45,11 @@ final class TunerViewModel {
         }
     }
     var showInstrumentPicker = false
+    var showSettingsSheet = false
+
+    var smoothAttackResponse: Bool = (UserDefaults.standard.object(forKey: "smoothAttackResponse") as? Bool) ?? false {
+        didSet { UserDefaults.standard.set(smoothAttackResponse, forKey: "smoothAttackResponse") }
+    }
 
     private(set) var detectedNote: MusicalNote? = nil
     private(set) var centsDeviation: Double = 0
@@ -107,9 +112,6 @@ final class TunerViewModel {
         guard let freq = frequency, freq > minFreq, freq < maxFreq else {
             badFrameCount += 1
             if badFrameCount > 25 {
-                if detectedNote != nil, let startTime = lastNoteStartTime {
-                    let duration = Date().timeIntervalSince(startTime)
-                }
                 detectedNote = nil
                 centsDeviation = 0
                 isInTune = false
@@ -162,6 +164,14 @@ final class TunerViewModel {
             lastNoteStartTime = Date()
         }
         detectedNote = instrument.strings[targetStringIdx].note
+
+        // Skip deviation calculation during attack transient if smooth response enabled
+        if smoothAttackResponse, let startTime = lastNoteStartTime {
+            if Date().timeIntervalSince(startTime) < 0.15 {
+                return
+            }
+        }
+
         let rawCents = cents(from: freqD, to: targetFreq)
 
         // Skip EMA if raw deviation is too large (attack harmonics)
@@ -235,8 +245,17 @@ final class TunerViewModel {
         let note = closestChromaticNote(for: freqD)
         let targetFreq = note.frequency
 
-        if detectedNote == nil { lastNoteStartTime = Date() }
+        if detectedNote == nil {
+            lastNoteStartTime = Date()
+        }
         detectedNote = note
+
+        // Skip deviation calculation during attack transient if smooth response enabled
+        if smoothAttackResponse, let startTime = lastNoteStartTime {
+            if Date().timeIntervalSince(startTime) < 0.15 {
+                return
+            }
+        }
 
         let rawCents = cents(from: freqD, to: targetFreq)
         guard abs(rawCents) <= 150 else { centsDeviation = smoothedCents; return }

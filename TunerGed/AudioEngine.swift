@@ -141,7 +141,9 @@ final class AudioEngine {
         if pitchHistory.count >= 3 {
             let currentMedian = pitchHistory.sorted()[pitchHistory.count / 2]
             let centsDiff = abs(1200.0 * log2(Double(pitch) / Double(currentMedian)))
-            if centsDiff > 100 { pitchHistory.removeAll() }
+            if centsDiff > 100 {
+                pitchHistory.removeAll()
+            }
         }
         pitchHistory.append(Float(pitch))
         if pitchHistory.count > 5 { pitchHistory.removeFirst() }

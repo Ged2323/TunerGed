@@ -1,0 +1,48 @@
+import SwiftUI
+
+struct SettingsSheet: View {
+    @Environment(\.dismiss) var dismiss
+    @State var vm: TunerViewModel
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Reference Frequency") {
+                    Picker("A4", selection: $vm.a4Frequency) {
+                        Text("432 Hz").tag(432.0)
+                        Text("440 Hz").tag(440.0)
+                        Text("442 Hz").tag(442.0)
+                        Text("444 Hz").tag(444.0)
+                    }
+                }
+
+                Section("Response") {
+                    Toggle("Smooth Attack", isOn: $vm.smoothAttackResponse)
+                        .accessibilityLabel("Smooth attack response")
+                        .accessibilityHint("Delays response to filter out initial pluck transient")
+                }
+
+                Section("Modes") {
+                    Toggle("Chromatic", isOn: $vm.isChromatic)
+                        .accessibilityLabel("Chromatic mode")
+                        .accessibilityHint("Detect any note instead of open strings")
+
+                    if !vm.isChromatic {
+                        Toggle("Auto Detect Strings", isOn: $vm.autoMode)
+                            .accessibilityLabel("Auto detect strings")
+                            .accessibilityHint("Automatically identify which string is being played")
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+}
