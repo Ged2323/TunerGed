@@ -205,8 +205,9 @@ final class TunerViewModel {
 
         let rawCents = cents(from: freqD, to: targetFreq)
 
-        // Skip EMA if raw deviation is too large (attack harmonics)
-        guard abs(rawCents) <= 150 else {
+        // Skip EMA if raw deviation is too large (attack harmonics), but allow
+        // 2-semitone deviations for legitimate tuning changes (e.g., D vs E)
+        guard abs(rawCents) <= 200 else {
             centsDeviation = smoothedCents
             return
         }
@@ -252,8 +253,6 @@ final class TunerViewModel {
         isInTune = inTuneHysteresis && !blockInTune
         if isInTune { tunedStringIndices.insert(targetStringIdx) }
 
-        print("[PHASE 4 - DIRECTION] smooth=\(String(format: "%.1f", smoothedCents))¢ inTuneHyst=\(inTuneHysteresis) blockInTune=\(blockInTune) → isInTune=\(isInTune) tuneDir=\(tuningDirection)")
-
         // EMA — pull toward 0 visually when in tune, otherwise track raw
         let alpha: Double
         if inTuneHysteresis {
@@ -268,7 +267,9 @@ final class TunerViewModel {
         let target = inTuneHysteresis ? 0.0 : raw
         smoothedCents = alpha * target + (1 - alpha) * smoothedCents
         centsDeviation = smoothedCents
+
         let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
+        print("[PHASE 4 - DIRECTION] smooth=\(String(format: "%.1f", smoothedCents))¢ inTuneHyst=\(inTuneHysteresis) blockInTune=\(blockInTune) → isInTune=\(isInTune) tuneDir=\(finalDir)")
         print("[TunerViewModel] \(instrument.strings[targetStringIdx].note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune) → \(finalDir)")
 
     }
@@ -327,7 +328,8 @@ final class TunerViewModel {
 
         let rawCents = cents(from: freqD, to: targetFreq)
 
-        guard abs(rawCents) <= 150 else { centsDeviation = smoothedCents; return }
+        // Allow up to 2 semitones deviation for tuning transitions
+        guard abs(rawCents) <= 200 else { centsDeviation = smoothedCents; return }
 
         let raw = max(-50, min(50, rawCents))
 
@@ -366,6 +368,7 @@ final class TunerViewModel {
         let alpha: Double = inTuneHysteresis ? 0.10 : (abs(raw) >= 30 ? 0.35 : abs(raw) >= 10 ? 0.22 : 0.15)
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
         centsDeviation = smoothedCents
+
         let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
         print("[TunerViewModel-Chromatic] \(note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune) → \(finalDir)")
     }
