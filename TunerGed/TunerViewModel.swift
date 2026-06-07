@@ -13,14 +13,21 @@ final class TunerViewModel {
         didSet {
             print("[PHASE 1 - TUNING CHANGE] \(oldValue.name) → \(instrument.name)")
             print("  Strings: \(instrument.strings.map { $0.note.displayName }.joined(separator: ", "))")
+            print("  selectedStringIndex before: \(selectedStringIndex)")
             tunedStringIndices.removeAll()
             detectedNote = nil
+            previousDetectedNote = nil
             centsDeviation = 0
             isInTune = false
             pitchHistory.removeAll()
             smoothedCents = 0
             inTuneHysteresis = false
-            print("  State cleared")
+            badFrameCount = 0
+            lastNoteStartTime = nil
+            lastNoteChangeTime = nil
+            consecutiveStringFrames = 0
+            pendingStringIndex = 0
+            print("  State cleared (including note-change guards)")
             UserDefaults.standard.set(instrument.id, forKey: TunerViewModel.instrumentIdKey)
         }
     }
@@ -171,6 +178,7 @@ final class TunerViewModel {
         } else {
             targetFreq = selectedString.targetFrequency
             targetStringIdx = selectedStringIndex
+            print("[PHASE 2 - MANUAL MODE] selectedStringIndex=\(selectedStringIndex) selected=\(selectedString.note.displayName) target=\(String(format: "%.1f", targetFreq)) Hz")
             let logDist = abs(log2(freqD / targetFreq))
             guard logDist <= 1.5 else { return }
         }
@@ -260,7 +268,8 @@ final class TunerViewModel {
         let target = inTuneHysteresis ? 0.0 : raw
         smoothedCents = alpha * target + (1 - alpha) * smoothedCents
         centsDeviation = smoothedCents
-        print("[TunerViewModel] \(instrument.strings[targetStringIdx].note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune)")
+        let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
+        print("[TunerViewModel] \(instrument.strings[targetStringIdx].note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune) → \(finalDir)")
 
     }
 
@@ -357,7 +366,8 @@ final class TunerViewModel {
         let alpha: Double = inTuneHysteresis ? 0.10 : (abs(raw) >= 30 ? 0.35 : abs(raw) >= 10 ? 0.22 : 0.15)
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
         centsDeviation = smoothedCents
-        print("[TunerViewModel-Chromatic] \(note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune)")
+        let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
+        print("[TunerViewModel-Chromatic] \(note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune) → \(finalDir)")
     }
 
     private func closestChromaticNote(for frequency: Double) -> MusicalNote {
