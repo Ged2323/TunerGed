@@ -175,7 +175,8 @@ final class TunerViewModel {
             guard logDist <= 1.5 else { return }
         }
 
-        if detectedNote == nil {
+        let isFirstDetection = detectedNote == nil
+        if isFirstDetection {
             lastNoteStartTime = Date()
             print("[TunerViewModel] NEW note: \(instrument.strings[targetStringIdx].note.displayName) smoothAttack=\(smoothAttackResponse)")
         }
@@ -205,6 +206,13 @@ final class TunerViewModel {
         let raw = max(-50, min(50, rawCents))
 
         print("[PHASE 3 - DEVIATION] raw=\(String(format: "%.1f", rawCents))¢ (clamped: \(String(format: "%.1f", raw))¢)")
+
+        // Initialize smooth on first detection to prevent stale 0 from skewing direction
+        if isFirstDetection {
+            smoothedCents = Double(raw)
+            inTuneHysteresis = false
+            print("  [First detection] Initialized smooth to \(String(format: "%.1f", raw))¢")
+        }
 
         // Reset smoothing if note changed to avoid jitter on transitions
         if let prev = previousDetectedNote, prev != detectedNote {
@@ -288,7 +296,8 @@ final class TunerViewModel {
         let note = closestChromaticNote(for: freqD)
         let targetFreq = note.frequency
 
-        if detectedNote == nil {
+        let isFirstDetection = detectedNote == nil
+        if isFirstDetection {
             lastNoteStartTime = Date()
             print("[TunerViewModel-Chromatic] NEW note: \(note.displayName) smoothAttack=\(smoothAttackResponse)")
         }
@@ -312,6 +321,13 @@ final class TunerViewModel {
         guard abs(rawCents) <= 150 else { centsDeviation = smoothedCents; return }
 
         let raw = max(-50, min(50, rawCents))
+
+        // Initialize smooth on first detection to prevent stale 0 from skewing direction
+        if isFirstDetection {
+            smoothedCents = Double(raw)
+            inTuneHysteresis = false
+            print("[TunerViewModel-Chromatic]   [First detection] Initialized smooth to \(String(format: "%.1f", raw))¢")
+        }
 
         // Reset smoothing if note changed to avoid jitter on transitions
         if let prev = previousDetectedNote, prev != detectedNote {
