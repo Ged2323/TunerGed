@@ -182,14 +182,6 @@ final class TunerViewModel {
 
         let rawCents = cents(from: freqD, to: targetFreq)
 
-        // Reset smoothing if note changed to avoid jitter on transitions
-        if let prev = previousDetectedNote, prev != detectedNote {
-            smoothedCents = rawCents
-            inTuneHysteresis = false
-            print("[TunerViewModel] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth")
-        }
-        previousDetectedNote = detectedNote
-
         // Skip EMA if raw deviation is too large (attack harmonics)
         guard abs(rawCents) <= 150 else {
             centsDeviation = smoothedCents
@@ -197,6 +189,14 @@ final class TunerViewModel {
         }
 
         let raw = max(-50, min(50, rawCents))
+
+        // Reset smoothing if note changed to avoid jitter on transitions
+        if let prev = previousDetectedNote, prev != detectedNote {
+            smoothedCents = Double(raw)
+            inTuneHysteresis = false
+            print("[TunerViewModel] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth to \(String(format: "%.1f", raw))¢")
+        }
+        previousDetectedNote = detectedNote
 
         if firstValidFrame {
             smoothedCents = raw
@@ -283,17 +283,18 @@ final class TunerViewModel {
 
         let rawCents = cents(from: freqD, to: targetFreq)
 
-        // Reset smoothing if note changed to avoid jitter on transitions
-        if let prev = previousDetectedNote, prev != detectedNote {
-            smoothedCents = rawCents
-            inTuneHysteresis = false
-            print("[TunerViewModel-Chromatic] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth")
-        }
-        previousDetectedNote = detectedNote
-
         guard abs(rawCents) <= 150 else { centsDeviation = smoothedCents; return }
 
         let raw = max(-50, min(50, rawCents))
+
+        // Reset smoothing if note changed to avoid jitter on transitions
+        if let prev = previousDetectedNote, prev != detectedNote {
+            smoothedCents = Double(raw)
+            inTuneHysteresis = false
+            print("[TunerViewModel-Chromatic] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth to \(String(format: "%.1f", raw))¢")
+        }
+        previousDetectedNote = detectedNote
+
         if firstValidFrame { smoothedCents = raw; inTuneHysteresis = false }
 
         if inTuneHysteresis {
