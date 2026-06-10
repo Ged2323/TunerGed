@@ -1,0 +1,11 @@
+TunerGed is a fast, accurate tuner for guitar, bass, ukulele, and more.
+
+• Auto-detects which string you're playing
+• Chromatic mode for any instrument
+• Visual pitch trail shows your tuning history
+• Headstock view — see all 6 strings at once, green when in tune
+• Adjustable A4 reference (432–450 Hz)
+• Haptic feedback when in tune
+• Standard and alternate tunings
+
+Designed for musicians who need quick, reliable tuning without the clutter.
