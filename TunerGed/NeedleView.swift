@@ -9,7 +9,7 @@ struct NeedleView: View {
     let isActive: Bool
     let isInTune: Bool
 
-    private let circleSize: CGFloat = 52
+    private let circleSize: CGFloat = 36
 
     var body: some View {
         GeometryReader { geo in
@@ -60,7 +60,7 @@ struct NeedleView: View {
                             if isActive {
                                 if isInTune {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 18, weight: .semibold))
+                                        .font(.system(size: 14, weight: .semibold))
                                         .foregroundStyle(indicatorColor)
                                 } else {
                                     Text(centsLabel)
@@ -74,18 +74,18 @@ struct NeedleView: View {
                             }
                         }
                     )
-                    .position(x: ballX, y: h * 0.24)
+                    .position(x: ballX, y: h * 0.38)
                     .animation(.spring(response: 0.2, dampingFraction: 0.8), value: ballX)
 
                 // Flat / sharp labels
                 Text("b")
                     .font(.system(size: 18, weight: .light))
                     .foregroundStyle(Color(white: 0.4))
-                    .position(x: 18, y: h * 0.24)
+                    .position(x: 18, y: h * 0.38)
                 Text("#")
                     .font(.system(size: 18, weight: .light))
                     .foregroundStyle(Color(white: 0.4))
-                    .position(x: w - 18, y: h * 0.24)
+                    .position(x: w - 18, y: h * 0.38)
             }
             .clipped()
         }
@@ -132,8 +132,8 @@ struct NeedleView: View {
     @ViewBuilder
     private func pitchTrail(width: CGFloat, height: CGFloat, travelX: CGFloat) -> some View {
         let centerX = width / 2
-        // trail starts just below ball bottom (ball center h*0.24, radius 26)
-        let trailTop: CGFloat    = height * 0.24 + circleSize / 2 + 4
+        // trail starts just below ball bottom (ball center h*0.38, radius circleSize/2)
+        let trailTop: CGFloat    = height * 0.38 + circleSize / 2 + 4
         let trailBottom: CGFloat = height * 0.97
 
         Canvas { ctx, size in
