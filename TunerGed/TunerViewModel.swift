@@ -18,10 +18,13 @@ final class TunerViewModel {
             detectedNote = nil
             previousDetectedNote = nil
             centsDeviation = 0
+            displayedCents = 0
             isInTune = false
             pitchHistory.removeAll()
             smoothedCents = 0
             inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
             badFrameCount = 0
             lastNoteStartTime = nil
             lastNoteChangeTime = nil
@@ -36,6 +39,7 @@ final class TunerViewModel {
             guard !autoMode else { return }
             detectedNote = instrument.strings[selectedStringIndex].note
             smoothedCents = 0
+            displayedCents = 0
             centsDeviation = 0
         }
     }
@@ -74,7 +78,10 @@ final class TunerViewModel {
     private(set) var tunedStringIndices: Set<Int> = []
 
     private var smoothedCents: Double = 0
+    private var displayedCents: Double = 0
     private var inTuneHysteresis: Bool = false
+    private var hysteresisLockFrameCount: Int = 0
+    private var hysteresisUnlockFrameCount: Int = 0
     private var badFrameCount: Int = 0
     private var pendingStringIndex: Int = 0
     private var consecutiveStringFrames: Int = 0
@@ -132,6 +139,7 @@ final class TunerViewModel {
             if badFrameCount > 25 {
                 detectedNote = nil
                 centsDeviation = 0
+                displayedCents = 0
                 isInTune = false
                 pitchHistory.removeAll()
                 consecutiveStringFrames = 0
@@ -207,10 +215,7 @@ final class TunerViewModel {
 
         // Skip EMA if raw deviation is too large (attack harmonics), but allow
         // 2-semitone deviations for legitimate tuning changes (e.g., D vs E)
-        guard abs(rawCents) <= 200 else {
-            centsDeviation = smoothedCents
-            return
-        }
+        guard abs(rawCents) <= 200 else { return }
 
         let raw = max(-50, min(50, rawCents))
 
@@ -220,28 +225,56 @@ final class TunerViewModel {
         if isFirstDetection {
             smoothedCents = Double(raw)
             inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
+            lastNoteChangeTime = Date()
             print("  [First detection] Initialized smooth to \(String(format: "%.1f", raw))¢")
         }
 
-        // Reset smoothing if note changed to avoid jitter on transitions
-        if let prev = previousDetectedNote, prev != detectedNote {
+        // Reset smooth when switching to target note (prevents stale smooth from previous string)
+        // Only resets if the new note is the target — filters harmonic bounces within same string
+        let targetNote = instrument.strings[targetStringIdx].note
+        if !isFirstDetection && previousDetectedNote != nil && previousDetectedNote != targetNote && detectedNote == targetNote {
             smoothedCents = Double(raw)
             inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
             lastNoteChangeTime = Date()
-            print("[TunerViewModel] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth to \(String(format: "%.1f", raw))¢")
+            print("  [String change] Reset smooth to \(String(format: "%.1f", raw))¢")
         }
+
         previousDetectedNote = detectedNote
 
         if firstValidFrame {
             smoothedCents = raw
             inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
         }
 
-        // Hysteresis: exit uses raw (catches actual sharp/flat), entry uses smoothed (stable)
+        // Hysteresis with debounce: require 3 consecutive frames before locking/unlocking
         if inTuneHysteresis {
-            inTuneHysteresis = abs(raw) < 5
+            if abs(raw) >= 8 {
+                hysteresisUnlockFrameCount += 1
+                if hysteresisUnlockFrameCount >= 3 {
+                    inTuneHysteresis = false
+                    hysteresisUnlockFrameCount = 0
+                    hysteresisLockFrameCount = 0
+                }
+            } else {
+                hysteresisUnlockFrameCount = 0
+            }
         } else {
-            inTuneHysteresis = abs(raw) < 3
+            if abs(raw) < 5 {
+                hysteresisLockFrameCount += 1
+                if hysteresisLockFrameCount >= 3 {
+                    inTuneHysteresis = true
+                    hysteresisLockFrameCount = 0
+                    hysteresisUnlockFrameCount = 0
+                }
+            } else {
+                hysteresisLockFrameCount = 0
+            }
         }
 
         // Block in-tune detection for 400ms after note change to prevent premature lock
@@ -250,23 +283,22 @@ final class TunerViewModel {
         } else {
             false
         }
-        isInTune = inTuneHysteresis && !blockInTune
+        isInTune = inTuneHysteresis && abs(raw) < 5 && abs(smoothedCents) < 3 && !blockInTune
         if isInTune { tunedStringIndices.insert(targetStringIdx) }
 
         // EMA — pull toward 0 visually when in tune, otherwise track raw
         let alpha: Double
         if inTuneHysteresis {
-            alpha = 0.10
+            alpha = 0.04
         } else {
             switch abs(raw) {
-            case 30...: alpha = 0.35
-            case 10...: alpha = 0.22
-            default:    alpha = 0.15
+            case 30...: alpha = 0.12
+            case 10...: alpha = 0.08
+            default:    alpha = 0.06
             }
         }
         let target = inTuneHysteresis ? 0.0 : raw
         smoothedCents = alpha * target + (1 - alpha) * smoothedCents
-        centsDeviation = smoothedCents
 
         let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
         print("[PHASE 4 - DIRECTION] smooth=\(String(format: "%.1f", smoothedCents))¢ inTuneHyst=\(inTuneHysteresis) blockInTune=\(blockInTune) → isInTune=\(isInTune) tuneDir=\(finalDir)")
@@ -277,7 +309,9 @@ final class TunerViewModel {
     private func tickDisplayTimer() {
         updateFromFrequency(audio.detectedFrequency)
         guard detectedNote != nil else { return }
-        pitchHistory.append(isInTune ? 0.0 : smoothedCents)
+        displayedCents = 0.85 * displayedCents + 0.15 * smoothedCents
+        centsDeviation = displayedCents
+        pitchHistory.append(isInTune ? 0.0 : displayedCents)
         if pitchHistory.count > 60 { pitchHistory.removeFirst() }
     }
 
@@ -293,6 +327,7 @@ final class TunerViewModel {
             if badFrameCount > 25 {
                 detectedNote = nil
                 centsDeviation = 0
+                displayedCents = 0
                 isInTune = false
                 pitchHistory.removeAll()
                 lastNoteStartTime = nil
@@ -329,7 +364,7 @@ final class TunerViewModel {
         let rawCents = cents(from: freqD, to: targetFreq)
 
         // Allow up to 2 semitones deviation for tuning transitions
-        guard abs(rawCents) <= 200 else { centsDeviation = smoothedCents; return }
+        guard abs(rawCents) <= 200 else { return }
 
         let raw = max(-50, min(50, rawCents))
 
@@ -337,24 +372,54 @@ final class TunerViewModel {
         if isFirstDetection {
             smoothedCents = Double(raw)
             inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
+            lastNoteChangeTime = Date()
             print("[TunerViewModel-Chromatic]   [First detection] Initialized smooth to \(String(format: "%.1f", raw))¢")
         }
 
-        // Reset smoothing if note changed to avoid jitter on transitions
-        if let prev = previousDetectedNote, prev != detectedNote {
+        // Reset smooth when note changes (in chromatic mode, any detected note change)
+        if !isFirstDetection && previousDetectedNote != nil && previousDetectedNote != note {
             smoothedCents = Double(raw)
             inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
             lastNoteChangeTime = Date()
-            print("[TunerViewModel-Chromatic] NOTE CHANGE: \(prev.displayName) → \(detectedNote!.displayName), reset smooth to \(String(format: "%.1f", raw))¢")
+            print("[TunerViewModel-Chromatic]   [Note change] Reset smooth to \(String(format: "%.1f", raw))¢")
         }
+
         previousDetectedNote = detectedNote
 
-        if firstValidFrame { smoothedCents = raw; inTuneHysteresis = false }
+        if firstValidFrame {
+            smoothedCents = raw
+            inTuneHysteresis = false
+            hysteresisLockFrameCount = 0
+            hysteresisUnlockFrameCount = 0
+        }
 
+        // Hysteresis with debounce: require 3 consecutive frames before locking/unlocking
         if inTuneHysteresis {
-            inTuneHysteresis = abs(raw) < 5
+            if abs(raw) >= 8 {
+                hysteresisUnlockFrameCount += 1
+                if hysteresisUnlockFrameCount >= 3 {
+                    inTuneHysteresis = false
+                    hysteresisUnlockFrameCount = 0
+                    hysteresisLockFrameCount = 0
+                }
+            } else {
+                hysteresisUnlockFrameCount = 0
+            }
         } else {
-            inTuneHysteresis = abs(raw) < 3
+            if abs(raw) < 5 {
+                hysteresisLockFrameCount += 1
+                if hysteresisLockFrameCount >= 3 {
+                    inTuneHysteresis = true
+                    hysteresisLockFrameCount = 0
+                    hysteresisUnlockFrameCount = 0
+                }
+            } else {
+                hysteresisLockFrameCount = 0
+            }
         }
 
         // Block in-tune detection for 400ms after note change to prevent premature lock
@@ -363,11 +428,10 @@ final class TunerViewModel {
         } else {
             false
         }
-        isInTune = inTuneHysteresis && !blockInTune
+        isInTune = inTuneHysteresis && abs(raw) < 5 && abs(smoothedCents) < 3 && !blockInTune
 
-        let alpha: Double = inTuneHysteresis ? 0.10 : (abs(raw) >= 30 ? 0.35 : abs(raw) >= 10 ? 0.22 : 0.15)
+        let alpha: Double = inTuneHysteresis ? 0.05 : (abs(raw) >= 30 ? 0.18 : abs(raw) >= 10 ? 0.11 : 0.07)
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
-        centsDeviation = smoothedCents
 
         let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
         print("[TunerViewModel-Chromatic] \(note.displayName) raw=\(String(format: "%.1f", raw))¢ smooth=\(String(format: "%.1f", smoothedCents))¢ α=\(String(format: "%.2f", alpha)) inTune=\(isInTune) → \(finalDir)")
