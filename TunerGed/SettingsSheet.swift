@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsSheet: View {
     @Environment(\.dismiss) var dismiss
     @State var vm: TunerViewModel
+    @State private var showTipJar = false
 
     var body: some View {
         NavigationStack {
@@ -33,8 +34,18 @@ struct SettingsSheet: View {
                             .accessibilityHint("Automatically identify which string is being played")
                     }
                 }
+                Section {
+                    Button {
+                        showTipJar = true
+                    } label: {
+                        Label("Support the Developer", systemImage: "heart")
+                    }
+                }
             }
             .navigationTitle("Settings")
+            .sheet(isPresented: $showTipJar) {
+                TipJarView()
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
