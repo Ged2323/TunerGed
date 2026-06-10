@@ -287,14 +287,16 @@ final class TunerViewModel {
         if isInTune { tunedStringIndices.insert(targetStringIdx) }
 
         // EMA — pull toward 0 visually when in tune, otherwise track raw
+        // Bass strings (<150Hz) have higher ZenPTrack variance, so use a lower alpha
+        let bassMultiplier: Double = targetFreq < 150 ? 0.55 : 1.0
         let alpha: Double
         if inTuneHysteresis {
-            alpha = 0.04
+            alpha = 0.04 * bassMultiplier
         } else {
             switch abs(raw) {
-            case 30...: alpha = 0.12
-            case 10...: alpha = 0.08
-            default:    alpha = 0.06
+            case 30...: alpha = 0.12 * bassMultiplier
+            case 10...: alpha = 0.08 * bassMultiplier
+            default:    alpha = 0.06 * bassMultiplier
             }
         }
         let target = inTuneHysteresis ? 0.0 : raw
@@ -430,7 +432,8 @@ final class TunerViewModel {
         }
         isInTune = inTuneHysteresis && abs(raw) < 5 && abs(smoothedCents) < 3 && !blockInTune
 
-        let alpha: Double = inTuneHysteresis ? 0.05 : (abs(raw) >= 30 ? 0.18 : abs(raw) >= 10 ? 0.11 : 0.07)
+        let bassMultiplier: Double = targetFreq < 150 ? 0.55 : 1.0
+        let alpha: Double = inTuneHysteresis ? 0.05 * bassMultiplier : (abs(raw) >= 30 ? 0.18 : abs(raw) >= 10 ? 0.11 : 0.07) * bassMultiplier
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
 
         let finalDir = isInTune ? "inTune" : (centsDeviation > 0 ? "sharp" : "flat")
