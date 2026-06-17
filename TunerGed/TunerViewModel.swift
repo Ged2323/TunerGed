@@ -67,6 +67,29 @@ final class TunerViewModel {
         didSet { UserDefaults.standard.set(smoothAttackResponse, forKey: "smoothAttackResponse") }
     }
 
+    enum ResponseSpeed: String, CaseIterable {
+        case fast, medium, smooth
+        var alphaMultiplier: Double {
+            switch self {
+            case .fast:   return 2.2
+            case .medium: return 1.5
+            case .smooth: return 1.0
+            }
+        }
+        var displayEmaFast: Double {
+            switch self {
+            case .fast:   return 0.45
+            case .medium: return 0.28
+            case .smooth: return 0.15
+            }
+        }
+    }
+    var responseSpeed: ResponseSpeed = ResponseSpeed(
+        rawValue: UserDefaults.standard.string(forKey: "responseSpeed") ?? ""
+    ) ?? .medium {
+        didSet { UserDefaults.standard.set(responseSpeed.rawValue, forKey: "responseSpeed") }
+    }
+
     private(set) var detectedNote: MusicalNote? = nil
     private(set) var centsDeviation: Double = 0
     private(set) var isInTune: Bool = false
@@ -266,25 +289,29 @@ final class TunerViewModel {
         // EMA — pull toward 0 visually when in tune, otherwise track raw
         // Bass strings (<150Hz) have higher ZenPTrack variance, so use a lower alpha
         let bassMultiplier: Double = targetFreq < 150 ? 0.55 : 1.0
+        let speedMult = responseSpeed.alphaMultiplier
         let alpha: Double
         if inTuneHysteresis {
-            alpha = 0.04 * bassMultiplier
+            alpha = 0.04 * bassMultiplier * speedMult
         } else {
             switch abs(raw) {
-            case 30...: alpha = 0.12 * bassMultiplier
-            case 10...: alpha = 0.08 * bassMultiplier
-            default:    alpha = 0.06 * bassMultiplier
+            case 30...: alpha = 0.12 * bassMultiplier * speedMult
+            case 10...: alpha = 0.08 * bassMultiplier * speedMult
+            default:    alpha = 0.06 * bassMultiplier * speedMult
             }
         }
         let target = inTuneHysteresis ? 0.0 : raw
-        smoothedCents = alpha * target + (1 - alpha) * smoothedCents
+        smoothedCents = min(alpha, 1.0) * target + max(0, 1 - alpha) * smoothedCents
 
     }
 
     private func tickDisplayTimer() {
         updateFromFrequency(audio.detectedFrequency)
         guard detectedNote != nil else { return }
-        displayedCents = 0.85 * displayedCents + 0.15 * smoothedCents
+        if abs(smoothedCents - displayedCents) >= 0.8 {
+            let df = responseSpeed.displayEmaFast
+            displayedCents = (1 - df) * displayedCents + df * smoothedCents
+        }
         centsDeviation = displayedCents
         pitchHistory.append(isInTune ? 0.0 : displayedCents)
         if pitchHistory.count > 60 { pitchHistory.removeFirst() }
@@ -394,7 +421,9 @@ final class TunerViewModel {
         isInTune = inTuneHysteresis && abs(raw) < 5 && abs(smoothedCents) < 3 && !blockInTune
 
         let bassMultiplier: Double = targetFreq < 150 ? 0.55 : 1.0
-        let alpha: Double = inTuneHysteresis ? 0.05 * bassMultiplier : (abs(raw) >= 30 ? 0.18 : abs(raw) >= 10 ? 0.11 : 0.07) * bassMultiplier
+        let speedMult = responseSpeed.alphaMultiplier
+        let baseAlpha: Double = inTuneHysteresis ? 0.05 : (abs(raw) >= 30 ? 0.18 : abs(raw) >= 10 ? 0.11 : 0.07)
+        let alpha = min(baseAlpha * bassMultiplier * speedMult, 1.0)
         smoothedCents = alpha * (inTuneHysteresis ? 0.0 : raw) + (1 - alpha) * smoothedCents
 
     }
