@@ -124,12 +124,11 @@ final class TunerViewModel {
         smoothAttackResponse = preset.smoothAttackResponse
         attackWindow = preset.attackWindow
         displayDeadband = preset.displayDeadband
+        selectedPresetName = preset.name
         UserDefaults.standard.set(preset.name, forKey: "selectedPresetName")
     }
 
-    var selectedPresetName: String {
-        UserDefaults.standard.string(forKey: "selectedPresetName") ?? "Balanced"
-    }
+    var selectedPresetName: String = UserDefaults.standard.string(forKey: "selectedPresetName") ?? "Balanced"
 
     private(set) var detectedNote: MusicalNote? = nil
     private(set) var centsDeviation: Double = 0

@@ -1,5 +1,39 @@
 import SwiftUI
 
+private struct PresetRow: View {
+    let preset: TunerViewModel.TuningPreset
+    let isSelected: Bool
+    var onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(preset.name)
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                }
+            }
+        }
+    }
+
+    private var subtitle: String {
+        let speed = preset.responseSpeed.rawValue.capitalized
+        let attack = preset.smoothAttackResponse
+            ? String(format: "%.2fs attack", preset.attackWindow)
+            : "no attack filter"
+        let deadband = String(format: "%.1f¢ deadband", preset.displayDeadband)
+        return "\(speed) · \(attack) · \(deadband)"
+    }
+}
+
 struct SettingsSheet: View {
     @Environment(\.dismiss) var dismiss
     @State var vm: TunerViewModel
@@ -19,25 +53,11 @@ struct SettingsSheet: View {
 
                 Section("Needle Feel") {
                     ForEach(0..<TunerViewModel.tuningPresets.count, id: \.self) { i in
-                        let preset = TunerViewModel.tuningPresets[i]
-                        Button {
-                            vm.applyPreset(preset)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(preset.name)
-                                        .foregroundStyle(.primary)
-                                    Text("\(preset.responseSpeed.rawValue.capitalized) · \(preset.smoothAttackResponse ? String(format: "%.2fs attack", preset.attackWindow) : "no attack filter") · \(String(format: "%.1f¢ deadband", preset.displayDeadband))")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if vm.selectedPresetName == preset.name {
-                                    Image(systemName: "checkmark")
-                                        .foregroundStyle(.accentColor)
-                                }
-                            }
-                        }
+                        PresetRow(
+                            preset: TunerViewModel.tuningPresets[i],
+                            isSelected: vm.selectedPresetName == TunerViewModel.tuningPresets[i].name,
+                            onTap: { vm.applyPreset(TunerViewModel.tuningPresets[i]) }
+                        )
                     }
                 }
 
