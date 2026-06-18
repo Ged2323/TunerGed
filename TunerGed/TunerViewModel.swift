@@ -63,8 +63,14 @@ final class TunerViewModel {
     var showInstrumentPicker = false
     var showSettingsSheet = false
 
-    var smoothAttackResponse: Bool = (UserDefaults.standard.object(forKey: "smoothAttackResponse") as? Bool) ?? false {
+    var smoothAttackResponse: Bool = (UserDefaults.standard.object(forKey: "smoothAttackResponse") as? Bool) ?? true {
         didSet { UserDefaults.standard.set(smoothAttackResponse, forKey: "smoothAttackResponse") }
+    }
+    var attackWindow: Double = (UserDefaults.standard.object(forKey: "attackWindow") as? Double) ?? 0.45 {
+        didSet { UserDefaults.standard.set(attackWindow, forKey: "attackWindow") }
+    }
+    var displayDeadband: Double = (UserDefaults.standard.object(forKey: "displayDeadband") as? Double) ?? 0.8 {
+        didSet { UserDefaults.standard.set(displayDeadband, forKey: "displayDeadband") }
     }
 
     enum ResponseSpeed: String, CaseIterable {
@@ -88,6 +94,41 @@ final class TunerViewModel {
         rawValue: UserDefaults.standard.string(forKey: "responseSpeed") ?? ""
     ) ?? .medium {
         didSet { UserDefaults.standard.set(responseSpeed.rawValue, forKey: "responseSpeed") }
+    }
+
+    struct TuningPreset {
+        let name: String
+        let responseSpeed: ResponseSpeed
+        let smoothAttackResponse: Bool
+        let attackWindow: Double
+        let displayDeadband: Double
+    }
+
+    static let tuningPresets: [TuningPreset] = [
+        TuningPreset(name: "Instant",       responseSpeed: .fast,   smoothAttackResponse: false, attackWindow: 0.00, displayDeadband: 0.0),
+        TuningPreset(name: "Snappy",        responseSpeed: .fast,   smoothAttackResponse: true,  attackWindow: 0.20, displayDeadband: 0.5),
+        TuningPreset(name: "Live",          responseSpeed: .fast,   smoothAttackResponse: true,  attackWindow: 0.30, displayDeadband: 0.5),
+        TuningPreset(name: "Reactive",      responseSpeed: .fast,   smoothAttackResponse: true,  attackWindow: 0.45, displayDeadband: 0.8),
+        TuningPreset(name: "Balanced Fast", responseSpeed: .medium, smoothAttackResponse: true,  attackWindow: 0.30, displayDeadband: 0.5),
+        TuningPreset(name: "Balanced",      responseSpeed: .medium, smoothAttackResponse: true,  attackWindow: 0.45, displayDeadband: 0.8),
+        TuningPreset(name: "Studio",        responseSpeed: .medium, smoothAttackResponse: true,  attackWindow: 0.60, displayDeadband: 1.2),
+        TuningPreset(name: "Smooth",        responseSpeed: .smooth, smoothAttackResponse: true,  attackWindow: 0.45, displayDeadband: 0.8),
+        TuningPreset(name: "Silky",         responseSpeed: .smooth, smoothAttackResponse: true,  attackWindow: 0.45, displayDeadband: 1.5),
+        TuningPreset(name: "Glassy",        responseSpeed: .smooth, smoothAttackResponse: true,  attackWindow: 0.60, displayDeadband: 2.0),
+        TuningPreset(name: "Mellow",        responseSpeed: .smooth, smoothAttackResponse: true,  attackWindow: 0.30, displayDeadband: 1.0),
+        TuningPreset(name: "Ultra Smooth",  responseSpeed: .smooth, smoothAttackResponse: true,  attackWindow: 0.75, displayDeadband: 2.5),
+    ]
+
+    func applyPreset(_ preset: TuningPreset) {
+        responseSpeed = preset.responseSpeed
+        smoothAttackResponse = preset.smoothAttackResponse
+        attackWindow = preset.attackWindow
+        displayDeadband = preset.displayDeadband
+        UserDefaults.standard.set(preset.name, forKey: "selectedPresetName")
+    }
+
+    var selectedPresetName: String {
+        UserDefaults.standard.string(forKey: "selectedPresetName") ?? "Balanced"
     }
 
     private(set) var detectedNote: MusicalNote? = nil
@@ -212,7 +253,7 @@ final class TunerViewModel {
         // Skip deviation calculation during attack transient if smooth response enabled
         if smoothAttackResponse, let startTime = lastNoteStartTime {
             let elapsed = Date().timeIntervalSince(startTime)
-            if elapsed < 0.15 { return }
+            if elapsed < attackWindow { return }
         }
 
         let rawCents = cents(from: freqD, to: targetFreq)
@@ -308,7 +349,7 @@ final class TunerViewModel {
     private func tickDisplayTimer() {
         updateFromFrequency(audio.detectedFrequency)
         guard detectedNote != nil else { return }
-        if abs(smoothedCents - displayedCents) >= 0.8 {
+        if abs(smoothedCents - displayedCents) >= displayDeadband {
             let df = responseSpeed.displayEmaFast
             displayedCents = (1 - df) * displayedCents + df * smoothedCents
         }
@@ -350,7 +391,7 @@ final class TunerViewModel {
         // Skip deviation calculation during attack transient if smooth response enabled
         if smoothAttackResponse, let startTime = lastNoteStartTime {
             let elapsed = Date().timeIntervalSince(startTime)
-            if elapsed < 0.15 { return }
+            if elapsed < attackWindow { return }
         }
 
         let rawCents = cents(from: freqD, to: targetFreq)

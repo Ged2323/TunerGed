@@ -17,10 +17,28 @@ struct SettingsSheet: View {
                     }
                 }
 
-                Section("Response") {
-                    Toggle("Smooth Attack", isOn: $vm.smoothAttackResponse)
-                        .accessibilityLabel("Smooth attack response")
-                        .accessibilityHint("Delays response to filter out initial pluck transient")
+                Section("Needle Feel") {
+                    ForEach(0..<TunerViewModel.tuningPresets.count, id: \.self) { i in
+                        let preset = TunerViewModel.tuningPresets[i]
+                        Button {
+                            vm.applyPreset(preset)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(preset.name)
+                                        .foregroundStyle(.primary)
+                                    Text("\(preset.responseSpeed.rawValue.capitalized) · \(preset.smoothAttackResponse ? String(format: "%.2fs attack", preset.attackWindow) : "no attack filter") · \(String(format: "%.1f¢ deadband", preset.displayDeadband))")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if vm.selectedPresetName == preset.name {
+                                    Image(systemName: "checkmark")
+                                        .foregroundStyle(.accentColor)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Section("Modes") {
