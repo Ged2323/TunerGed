@@ -32,8 +32,9 @@ final class AudioEngine {
     // MARK: - Private
 
     private func startEngine() throws {
+        guard !CommandLine.arguments.contains("--disableAudio") else { return }
         let inputNode = engine.inputNode
-        let format = inputNode.outputFormat(forBus: 0)
+        let format = inputNode.inputFormat(forBus: 0)
         let sr = format.sampleRate
 
         ptrack = ZenPTrack(sampleRate: sr, hopSize: 2048, peakCount: 20)

@@ -23,9 +23,25 @@ platform :ios do
       issuer_id: "69a6de7e-46e2-47e3-e053-5b8c7c11a4d1",
       key_filepath: "./fastlane/api_keys/AuthKey_C366B58XK9.p8"
     )
-    increment_build_number(xcodeproj: "TunerGed.xcodeproj")
-    build_app(scheme: "TunerGed")
+    increment_build_number(build_number: "1", xcodeproj: "TunerGed.xcodeproj")
+    build_app(
+      scheme: "TunerGed",
+      export_method: "app-store",
+      export_options: {
+        signingStyle: "automatic"
+      }
+    )
     upload_to_testflight(api_key: api_key)
+  end
+
+  desc "Capture App Store screenshots via UI tests"
+  lane :screenshots do
+    capture_ios_screenshots(
+      scheme: "TunerGedUITests",
+      output_directory: "./fastlane/screenshots",
+      clear_previous_screenshots: true,
+      override_status_bar: true
+    )
   end
 
   desc "Push metadata updates only (no build, no submission)"
@@ -37,7 +53,7 @@ platform :ios do
     )
     deliver(
       api_key: api_key,
-      app_version: "1.0",
+      app_version: "1.0.1",
       force: true,
       skip_binary_upload: true,
       skip_screenshots: true,
@@ -55,8 +71,8 @@ platform :ios do
     )
     deliver(
       api_key: api_key,
-      app_version: "1.0",
-      build_number: "3",
+      app_version: "1.0.1",
+      build_number: "1",
       submit_for_review: true,
       automatic_release: false,
       force: true,

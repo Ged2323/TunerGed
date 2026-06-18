@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TunerView: View {
     @State var vm: TunerViewModel
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
 
     var body: some View {
         ZStack {
@@ -140,15 +141,19 @@ struct TunerView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                HeadstockView(
-                    instrument: vm.instrument,
-                    selectedStringIndex: vm.selectedStringIndex,
-                    tunedStringIndices: vm.tunedStringIndices,
-                    onStringTap: { idx in
-                        vm.autoMode = false
-                        vm.selectedStringIndex = idx
-                    }
-                )
+                VStack(spacing: 0) {
+                    if horizontalSizeClass == .regular { Spacer() }
+                    HeadstockView(
+                        instrument: vm.instrument,
+                        selectedStringIndex: vm.selectedStringIndex,
+                        tunedStringIndices: vm.tunedStringIndices,
+                        onStringTap: { idx in
+                            vm.autoMode = false
+                            vm.selectedStringIndex = idx
+                        }
+                    )
+                    .frame(maxHeight: horizontalSizeClass == .regular ? 320 : .infinity)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

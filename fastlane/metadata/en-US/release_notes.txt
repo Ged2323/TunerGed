@@ -1,1 +1,1 @@
-Initial release.
+This update brings 12 Needle Feel presets — choose from Instant, Snappy, Live, Balanced, Studio, Glassy, Ultra Smooth and more. Each preset fine-tunes needle response speed, attack suppression, and stability to match your playing style. Attack suppression now ignores the initial string pluck so the needle settles on true pitch faster.
