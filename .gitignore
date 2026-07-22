@@ -1,1 +1,31 @@
+# macOS
+.DS_Store
+
+# Xcode build output
+build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# CocoaPods (not used, guard anyway)
+Pods/
+
+# Secrets / fastlane
 fastlane/api_keys/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/test_output/
+
+# Workflow scratch (not part of the app)
+coordination/
