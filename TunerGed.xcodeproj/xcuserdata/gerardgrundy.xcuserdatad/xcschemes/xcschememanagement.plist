@@ -9,6 +9,11 @@
 			<key>orderHint</key>
 			<integer>0</integer>
 		</dict>
+		<key>TunerGedTests.xcscheme_^#shared#^_</key>
+		<dict>
+			<key>orderHint</key>
+			<integer>2</integer>
+		</dict>
 		<key>TunerGedUITests.xcscheme_^#shared#^_</key>
 		<dict>
 			<key>orderHint</key>
@@ -17,6 +22,11 @@
 	</dict>
 	<key>SuppressBuildableAutocreation</key>
 	<dict>
+		<key>6931C3103010EEBB0007CD54</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
 		<key>696D37D02FE38EDF002548DD</key>
 		<dict>
 			<key>primary</key>

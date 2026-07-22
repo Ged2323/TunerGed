@@ -34,6 +34,21 @@ private struct PresetRow: View {
     }
 }
 
+private struct PromoApp: Identifiable {
+    let id: String
+    let name: String
+    let tagline: String
+
+    var storeURL: URL { URL(string: "https://apps.apple.com/app/id\(id)")! }
+}
+
+private let promoApps: [PromoApp] = [
+    PromoApp(id: "847867010", name: "Minute Chords", tagline: "Learn guitar chords in minutes a day"),
+    PromoApp(id: "789603886", name: "Metronome Step", tagline: "Metronome that steps up the tempo as you practice"),
+    PromoApp(id: "1290644506", name: "Note Master", tagline: "Learn to read music notes"),
+    PromoApp(id: "6749192434", name: "CueTube", tagline: "Bookmark any moment in a YouTube video"),
+]
+
 struct SettingsSheet: View {
     @Environment(\.dismiss) var dismiss
     @State var vm: TunerViewModel
@@ -62,6 +77,12 @@ struct SettingsSheet: View {
                 }
 
                 Section("Modes") {
+                    Picker("Response Mode", selection: $vm.responseSpeed) {
+                        Text("Responsive").tag(TunerViewModel.ResponseSpeed.fast)
+                        Text("Balanced").tag(TunerViewModel.ResponseSpeed.medium)
+                        Text("Smooth").tag(TunerViewModel.ResponseSpeed.smooth)
+                    }
+
                     Toggle("Chromatic", isOn: $vm.isChromatic)
                         .accessibilityLabel("Chromatic mode")
                         .accessibilityHint("Detect any note instead of open strings")
@@ -72,6 +93,20 @@ struct SettingsSheet: View {
                             .accessibilityHint("Automatically identify which string is being played")
                     }
                 }
+                Section("More Apps by Gerard") {
+                    ForEach(promoApps) { app in
+                        Link(destination: app.storeURL) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(app.name)
+                                    .foregroundStyle(.primary)
+                                Text(app.tagline)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+
                 Section {
                     Button {
                         showTipJar = true

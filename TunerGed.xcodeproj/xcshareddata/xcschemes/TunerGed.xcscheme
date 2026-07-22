@@ -41,6 +41,17 @@
                ReferencedContainer = "container:TunerGed.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6931C3103010EEBB0007CD54"
+               BuildableName = "TunerGedTests.xctest"
+               BlueprintName = "TunerGedTests"
+               ReferencedContainer = "container:TunerGed.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

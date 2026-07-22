@@ -1,0 +1,25 @@
+{
+  "configurations" : [
+    {
+      "id" : "BF1A02A5-05EC-4346-BBE9-F1BE9DF5FA41",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "performanceAntipatternCheckerEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:TunerGed.xcodeproj",
+        "identifier" : "6931C3103010EEBB0007CD54",
+        "name" : "TunerGedTests"
+      }
+    }
+  ],
+  "version" : 1
+}

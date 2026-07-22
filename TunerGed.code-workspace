@@ -1,0 +1,32 @@
+{
+  "folders": [
+    {
+      "name": "TunerGed (code)",
+      "path": "."
+    },
+    {
+      "name": "TunerGed (Obsidian notes)",
+      "path": "/Users/gerardgrundy/Obsidian/DevVault/01_App_Development/TunerGed"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/build": true,
+      "**/DerivedData": true,
+      "**/*.xcuserstate": true
+    },
+    "search.exclude": {
+      "**/build": true,
+      "**/fastlane/screenshots": true
+    },
+    "files.associations": {
+      "*.swift": "swift"
+    },
+    "workbench.editor.labelFormat": "medium"
+  },
+  "extensions": {
+    "recommendations": [
+      "sswg.swift-lang"
+    ]
+  }
+}
